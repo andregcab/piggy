@@ -6,8 +6,10 @@ import { toast } from 'sonner';
 import { api } from '@/api/client';
 import { validatePassword } from '@/lib/validation';
 import { getMutationErrorMessage } from '@/lib/error-utils';
+import { useAuth } from '@/hooks/useAuth';
 
 export function ChangePasswordForm() {
+  const { replaceToken } = useAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newPasswordConfirm, setNewPasswordConfirm] = useState('');
@@ -37,7 +39,7 @@ export function ChangePasswordForm() {
       return;
     }
     setChangingPassword(true);
-    api('/auth/me/password', {
+    api<{ token?: string } | undefined>('/auth/me/password', {
       method: 'PATCH',
       body: JSON.stringify({
         currentPassword,
@@ -45,8 +47,10 @@ export function ChangePasswordForm() {
         newPasswordConfirm,
       }),
     })
-      .then(() => {
-        setPasswordMessage('Password changed.');
+      .then((res) => {
+        // Changing the password signs out every other session; keep this one with the new token.
+        if (res?.token) replaceToken(res.token);
+        setPasswordMessage('Password changed. Other sessions have been signed out.');
         setCurrentPassword('');
         setNewPassword('');
         setNewPasswordConfirm('');

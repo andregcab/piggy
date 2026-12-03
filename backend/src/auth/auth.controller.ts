@@ -41,7 +41,7 @@ export class AuthController {
     @CurrentUser() user: UserPayload,
     @Body() dto: ChangePasswordDto,
   ) {
-    await this.authService.changePassword(
+    return this.authService.changePassword(
       user.id,
       dto.currentPassword,
       dto.newPassword,

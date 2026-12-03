@@ -26,6 +26,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('token', t);
   }, []);
 
+  // The API client reads the token from localStorage on every request, so writing it there is
+  // enough. Not touching `token` state avoids re-fetching /auth/me (and a loading flash) for a
+  // session that stays the same user.
+  const replaceToken = useCallback((t: string) => {
+    localStorage.setItem('token', t);
+  }, []);
+
   const updateUser = useCallback((u: User) => {
     setFetchedUser(u);
   }, []);
@@ -94,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         register,
         logout,
         setAuth,
+        replaceToken,
         updateUser,
       }}
     >

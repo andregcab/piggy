@@ -1,3 +1,4 @@
+import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import {
   authed,
@@ -79,6 +80,37 @@ describe('auth (e2e)', () => {
       .get('/transactions')
       .set('Authorization', 'Bearer not-a-real-token')
       .expect(401);
+  });
+
+  it('changing the password logs out other sessions but keeps this one', async () => {
+    const { token: oldSession } = await registerUser(app, 'alice');
+    const res = await authed(app, oldSession)
+      .patch('/auth/me/password')
+      .send({
+        currentPassword: PASSWORD,
+        newPassword: 'NewPassword456',
+        newPasswordConfirm: 'NewPassword456',
+      })
+      .expect(200);
+    const fresh = (res.body as { token: string }).token;
+    expect(typeof fresh).toBe('string');
+    await authed(app, oldSession).get('/auth/me').expect(401);
+    await authed(app, fresh).get('/auth/me').expect(200);
+  });
+
+  it('accepts tokens issued before session versioning until the password changes', async () => {
+    const { userId } = await registerUser(app, 'alice');
+    const legacy = app.get(JwtService).sign({ sub: userId });
+    await authed(app, legacy).get('/auth/me').expect(200);
+    await authed(app, legacy)
+      .patch('/auth/me/password')
+      .send({
+        currentPassword: PASSWORD,
+        newPassword: 'NewPassword456',
+        newPasswordConfirm: 'NewPassword456',
+      })
+      .expect(200);
+    await authed(app, legacy).get('/auth/me').expect(401);
   });
 
   it('changes the password: the old one stops working, the new one works', async () => {

@@ -35,9 +35,14 @@ export class AuthService {
           })),
         },
       },
-      select: { id: true, username: true, monthlyIncome: true },
+      select: {
+        id: true,
+        username: true,
+        monthlyIncome: true,
+        tokenVersion: true,
+      },
     });
-    const token = this.jwtService.sign({ sub: user.id });
+    const token = this.signToken(user);
     return {
       user: {
         id: user.id,
@@ -57,6 +62,7 @@ export class AuthService {
         username: true,
         passwordHash: true,
         monthlyIncome: true,
+        tokenVersion: true,
       },
     });
     if (!user) {
@@ -66,7 +72,7 @@ export class AuthService {
     if (!valid) {
       throw new UnauthorizedException('Invalid username or password');
     }
-    const token = this.jwtService.sign({ sub: user.id });
+    const token = this.signToken(user);
     return {
       user: {
         id: user.id,
@@ -111,10 +117,17 @@ export class AuthService {
       throw new UnauthorizedException('Current password is incorrect');
     }
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await this.prisma.user.update({
+    // Bumping the version invalidates every existing session; hand this one a fresh token.
+    const updated = await this.prisma.user.update({
       where: { id: userId },
-      data: { passwordHash },
+      data: { passwordHash, tokenVersion: { increment: 1 } },
+      select: { id: true, tokenVersion: true },
     });
+    return { token: this.signToken(updated) };
+  }
+
+  private signToken(user: { id: string; tokenVersion: number }): string {
+    return this.jwtService.sign({ sub: user.id, tv: user.tokenVersion });
   }
 
   async updateMe(userId: string, dto: { monthlyIncome?: number }) {
