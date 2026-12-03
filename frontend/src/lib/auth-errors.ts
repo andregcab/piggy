@@ -2,6 +2,7 @@
 const KNOWN_AUTH_MESSAGES = [
   'Username already taken',
   'Invalid username or password',
+  'Too many attempts. Please wait a minute and try again.',
 ] as const;
 
 const GENERIC_AUTH_ERROR =
