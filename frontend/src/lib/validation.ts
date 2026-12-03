@@ -2,7 +2,7 @@
 export const USERNAME_REGEX = /^[a-zA-Z0-9._@+-]+$/;
 
 export const PASSWORD_REGEX =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[A-Za-z\d@$!%*?&]{8,}$/;
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
 /**
  * Validates username. Returns error message or null if valid.

@@ -29,6 +29,24 @@ describe('auth (e2e)', () => {
     expect((cats.body as unknown[]).length).toBeGreaterThan(5);
   });
 
+  it('accepts passwords with any symbols and spaces', async () => {
+    const password = 'Correct-Horse #Battery9';
+    await registerUser(app, 'alice', password);
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ username: 'alice', password })
+      .expect(201);
+  });
+
+  it('still enforces length and mixed case + digit', async () => {
+    for (const password of ['Sh0rt!', 'alllowercase-1', 'NoDigits-Here']) {
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ username: 'alice', password, passwordConfirm: password })
+        .expect(400);
+    }
+  });
+
   it('rejects a duplicate username', async () => {
     await registerUser(app, 'alice');
     await request(app.getHttpServer())

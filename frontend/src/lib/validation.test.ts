@@ -66,6 +66,12 @@ describe('validatePassword', () => {
     expect(validatePassword('Abcdefg1')).toBeNull();
     expect(validatePassword('P@ssw0rd')).toBeNull();
   });
+
+  it('accepts any symbols and spaces (passphrases, password-manager output)', () => {
+    expect(validatePassword('Correct-Horse#Battery9')).toBeNull();
+    expect(validatePassword('two words Here 4')).toBeNull();
+    expect(validatePassword('ümlaut^Pass1~')).toBeNull();
+  });
 });
 
 describe('USERNAME_REGEX', () => {
