@@ -71,6 +71,8 @@ export function AccountFormDialog({
   useEffect(() => {
     if (open) {
       if (editing) {
+        // Prefill the form from the account being edited each time the dialog opens.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setName(editing.name);
         const matched = ACCOUNT_TYPES.find(
           (t) =>
