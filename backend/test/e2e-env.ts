@@ -3,3 +3,4 @@
 process.env.DATABASE_URL =
   process.env.E2E_DATABASE_URL ?? 'postgresql://localhost:5432/piggy_e2e';
 process.env.JWT_SECRET ??= 'e2e-secret';
+process.env.AUTH_RATE_LIMIT ??= 'off';

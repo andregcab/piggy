@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Patch, Post, UseGuards } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
@@ -14,11 +15,14 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ auth: { limit: 5, ttl: 60 * 60_000 } })
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto.username, dto.password);
   }
 
   @Post('login')
+  @UseGuards(ThrottlerGuard)
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto.username, dto.password);
   }
