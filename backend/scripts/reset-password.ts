@@ -5,8 +5,8 @@
  * Usage (run from backend directory so DATABASE_URL in .env is used):
  *   npx ts-node -r dotenv/config scripts/reset-password.ts <username> <newPassword>
  *
- * Example:
- *   npx ts-node -r dotenv/config scripts/reset-password.ts "cabrerandre@gmail.com" "Nikoncheese415"
+ * Example (read the password into a variable so it never lands in shell history):
+ *   read -rs NEW_PW && npx ts-node -r dotenv/config scripts/reset-password.ts "<username>" "$NEW_PW"
  *
  * If login still fails after success here, the app may be using a different
  * DATABASE_URL—check that the app and this script use the same .env.
