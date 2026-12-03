@@ -13,6 +13,8 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RevenueService } from './revenue.service';
 import { UpsertRevenueDto } from './dto/upsert-revenue.dto';
+import { CreateAdditionalIncomeDto } from './dto/create-additional-income.dto';
+import { YearMonthQueryDto } from './dto/year-month-query.dto';
 
 import type { UserPayload } from '../auth/types/user-payload';
 
@@ -40,21 +42,15 @@ export class RevenueController {
   @Get('additional')
   getAdditionalIncome(
     @CurrentUser() user: UserPayload,
-    @Query('year') year: string,
-    @Query('month') month: string,
+    @Query() { year, month }: YearMonthQueryDto,
   ) {
-    return this.revenueService.getAdditionalIncome(
-      user.id,
-      parseInt(year, 10),
-      parseInt(month, 10),
-    );
+    return this.revenueService.getAdditionalIncome(user.id, year, month);
   }
 
   @Post('additional')
   createAdditionalIncome(
     @CurrentUser() user: UserPayload,
-    @Body()
-    body: { year: number; month: number; amount: number; description?: string },
+    @Body() body: CreateAdditionalIncomeDto,
   ) {
     return this.revenueService.createAdditionalIncome(
       user.id,
@@ -81,13 +77,8 @@ export class RevenueController {
   @Delete()
   remove(
     @CurrentUser() user: UserPayload,
-    @Query('year') year: string,
-    @Query('month') month: string,
+    @Query() { year, month }: YearMonthQueryDto,
   ) {
-    return this.revenueService.remove(
-      user.id,
-      parseInt(year, 10),
-      parseInt(month, 10),
-    );
+    return this.revenueService.remove(user.id, year, month);
   }
 }
