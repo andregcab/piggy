@@ -1,14 +1,18 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { PrismaService } from './prisma/prisma.service';
 
 describe('AppController', () => {
   let appController: AppController;
+  const mockPrisma = { $queryRaw: jest.fn() };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [AppService, { provide: PrismaService, useValue: mockPrisma }],
     }).compile();
 
     appController = app.get<AppController>(AppController);
@@ -17,6 +21,20 @@ describe('AppController', () => {
   describe('root', () => {
     it('should return "Hello World!"', () => {
       expect(appController.getHello()).toBe('Hello World!');
+    });
+  });
+
+  describe('health', () => {
+    it('reports ok when the database answers', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
+      await expect(appController.health()).resolves.toEqual({ status: 'ok' });
+    });
+
+    it('returns 503 when the database is unreachable', async () => {
+      mockPrisma.$queryRaw.mockRejectedValue(new Error('connection refused'));
+      await expect(appController.health()).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
     });
   });
 });
