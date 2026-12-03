@@ -4,7 +4,12 @@
 # Run on the server from the piggy checkout:
 #   ./scripts/deploy.sh [git-ref]        # default: origin/main
 #
+# First deploy of a checkout that predates this script:
+#   git -C <checkout> fetch && git -C <checkout> show origin/main:scripts/deploy.sh > /tmp/deploy.sh
+#   PIGGY_REPO=<checkout> bash /tmp/deploy.sh
+#
 # Environment overrides:
+#   PIGGY_REPO    the piggy checkout (default: the checkout this script lives in)
 #   COMPOSE_FILE  compose file that defines piggy-db, piggy-api, piggy-web
 #                 (default: /home/andre/docker/docker-compose.yml)
 #   BACKUP_DIR    where the pre-deploy database dump goes (default: ~/piggy-backups)
@@ -16,7 +21,7 @@
 set -euo pipefail
 
 REF="${1:-origin/main}"
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="${PIGGY_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 COMPOSE_FILE="${COMPOSE_FILE:-/home/andre/docker/docker-compose.yml}"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/piggy-backups}"
 HEALTH_URL="${HEALTH_URL:-http://localhost:3010/api/health}"
