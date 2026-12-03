@@ -1,16 +1,7 @@
 import 'dotenv/config';
-import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-
-function getCorsOrigin(): boolean | string | string[] {
-  const cors = process.env.CORS_ORIGIN?.trim();
-  if (!cors) return true; // allow all
-  return cors
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-}
+import { configureApp } from './app.setup';
 
 async function bootstrap() {
   const isProd = process.env.NODE_ENV === 'production';
@@ -25,14 +16,7 @@ async function bootstrap() {
   }
 
   const app = await NestFactory.create(AppModule);
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
-  app.enableCors({ origin: getCorsOrigin(), credentials: true });
+  configureApp(app);
   await app.listen(process.env.PORT ?? 3000);
 }
 
