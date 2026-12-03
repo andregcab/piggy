@@ -1,4 +1,8 @@
-import { normalizeForMatch, matchCategory } from './category-matcher';
+import {
+  buildCategoryMatchInput,
+  matchCategory,
+  normalizeForMatch,
+} from './category-matcher';
 
 describe('normalizeForMatch', () => {
   it('lowercases and collapses & to and', () => {
@@ -18,6 +22,24 @@ describe('normalizeForMatch', () => {
   it('strips surrounding CSV-style quotes', () => {
     expect(normalizeForMatch('"Home"')).toBe('home');
     expect(normalizeForMatch("'Travel'")).toBe('travel');
+  });
+});
+
+describe('buildCategoryMatchInput', () => {
+  it('indexes names and lowercases, trims and de-duplicates keywords', () => {
+    const input = buildCategoryMatchInput([
+      {
+        id: 'a',
+        name: 'Dining Out',
+        keywords: [' Cafe', 'cafe', '', 'COFFEE'],
+      },
+      { id: 'b', name: 'Gym', keywords: null },
+    ]);
+    expect(input.categoryByName.get('dining out')).toBe('a');
+    expect(input.categoriesWithKeywords).toEqual([
+      { id: 'a', keywords: ['cafe', 'coffee'] },
+      { id: 'b', keywords: [] },
+    ]);
   });
 });
 
