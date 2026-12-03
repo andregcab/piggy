@@ -9,6 +9,7 @@ import {
   matchCategoryDetailed,
 } from '../imports/category-matcher';
 import { decimalToString } from '../prisma/decimal-utils';
+import { assertOwnCategory } from '../prisma/prisma-helpers';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
@@ -82,6 +83,9 @@ export class TransactionsService {
     });
     if (!account) {
       throw new BadRequestException('Account not found');
+    }
+    if (dto.categoryId) {
+      await assertOwnCategory(this.prisma, userId, dto.categoryId);
     }
 
     const amount =
@@ -215,6 +219,9 @@ export class TransactionsService {
     const data: Prisma.TransactionUpdateInput = {};
     if (dto.date !== undefined) data.date = new Date(dto.date);
     if (dto.description !== undefined) data.description = dto.description;
+    if (dto.categoryId) {
+      await assertOwnCategory(this.prisma, userId, dto.categoryId);
+    }
     if (dto.categoryId !== undefined) {
       data.category =
         dto.categoryId === null

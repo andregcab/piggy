@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { assertOwnCategory } from '../prisma/prisma-helpers';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -63,6 +64,7 @@ export class ExpectedFixedExpensesService {
     categoryId: string,
     amount: number,
   ) {
+    await assertOwnCategory(this.prisma, userId, categoryId);
     const item = await this.prisma.expectedFixedExpense.upsert({
       where: {
         userId_categoryId_year_month: { userId, categoryId, year, month },
