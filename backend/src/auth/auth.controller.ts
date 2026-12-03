@@ -7,12 +7,19 @@ import { RegisterDto } from './dto/register.dto';
 import { UpdateMeDto } from './dto/update-me.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './current-user.decorator';
+import { registrationEnabled } from './registration';
 
 import type { UserPayload } from './types/user-payload';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  /** Public settings the sign-in pages need before anyone is logged in. */
+  @Get('config')
+  config() {
+    return { registrationEnabled: registrationEnabled() };
+  }
 
   @Post('register')
   @UseGuards(ThrottlerGuard)

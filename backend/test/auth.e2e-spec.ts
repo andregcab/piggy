@@ -48,6 +48,39 @@ describe('auth (e2e)', () => {
     }
   });
 
+  it('reports sign-up as open by default', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/auth/config')
+      .expect(200);
+    expect(res.body).toEqual({ registrationEnabled: true });
+  });
+
+  it('closes sign-up when REGISTRATION_ENABLED=false, without affecting logins', async () => {
+    await registerUser(app, 'alice');
+    process.env.REGISTRATION_ENABLED = 'false';
+    try {
+      const cfg = await request(app.getHttpServer())
+        .get('/auth/config')
+        .expect(200);
+      expect(cfg.body).toEqual({ registrationEnabled: false });
+      const res = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({
+          username: 'mallory',
+          password: PASSWORD,
+          passwordConfirm: PASSWORD,
+        })
+        .expect(403);
+      expect((res.body as { message: string }).message).toMatch(/closed/i);
+      await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({ username: 'alice', password: PASSWORD })
+        .expect(201);
+    } finally {
+      delete process.env.REGISTRATION_ENABLED;
+    }
+  });
+
   it('rejects a duplicate username', async () => {
     await registerUser(app, 'alice');
     await request(app.getHttpServer())

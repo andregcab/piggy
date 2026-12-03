@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -7,6 +8,10 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_CATEGORIES } from '../categories/default-categories';
+import {
+  REGISTRATION_CLOSED_MESSAGE,
+  registrationEnabled,
+} from './registration';
 
 @Injectable()
 export class AuthService {
@@ -16,6 +21,9 @@ export class AuthService {
   ) {}
 
   async register(username: string, password: string) {
+    if (!registrationEnabled()) {
+      throw new ForbiddenException(REGISTRATION_CLOSED_MESSAGE);
+    }
     const existing = await this.prisma.user.findUnique({ where: { username } });
     if (existing) {
       throw new ConflictException('Username already taken');
