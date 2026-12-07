@@ -9,7 +9,14 @@ import {
   TestApp,
 } from './e2e-utils';
 
-type ImportResult = { imported: number; skipped: number };
+type ImportResult = {
+  imported: number;
+  skipped: number;
+  possibleDuplicates: {
+    imported: { description: string; date: string; amount: string };
+    existing: { id: string; description: string; date: string; amount: string };
+  }[];
+};
 type Tx = { id: string; description: string };
 
 const HEADER =
@@ -124,6 +131,25 @@ describe('CSV import dedupe (e2e)', () => {
     expect(await importCsv(firstHalf)).toMatchObject({
       imported: 0,
       skipped: 7,
+    });
+  });
+
+  it('flags new rows that look like a pending charge typed in by hand', async () => {
+    const add = (date: string, description: string, amount: number) =>
+      alice
+        .post('/transactions')
+        .send({ accountId, type: 'debit', date, description, amount })
+        .expect(201);
+    await add('2026-11-01', 'A and B tools', 199.99); // same amount, 1 day before: flagged
+    await add('2026-11-12', 'coffee', 9.99); // different amount: not flagged
+    await add('2026-10-20', 'old thing', 4.5); // same amount but 23 days away: not flagged
+
+    const result = await importCsv(firstHalf);
+    expect(result.imported).toBe(7);
+    expect(result.possibleDuplicates).toHaveLength(1);
+    expect(result.possibleDuplicates[0]).toMatchObject({
+      imported: { description: 'A&B HARDWARE STORE', amount: '-199.99' },
+      existing: { description: 'A and B tools', amount: '-199.99' },
     });
   });
 

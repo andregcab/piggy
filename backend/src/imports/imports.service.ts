@@ -8,12 +8,44 @@ import {
   type CategoryMatchInput,
 } from './category-matcher';
 
+type RowSummary = {
+  id: string;
+  date: string;
+  description: string;
+  amount: string;
+};
+
+/** A newly imported row that may be the same purchase as a row the user typed in by hand. */
+export interface PossibleDuplicate {
+  imported: RowSummary;
+  existing: RowSummary;
+}
+
 export interface ImportResult {
   jobId: string;
   imported: number;
   skipped: number;
   errors: number;
+  possibleDuplicates: PossibleDuplicate[];
   message?: string;
+}
+
+/** Hand-entered pending charges often carry a different date than the bank's post date. */
+const DUPLICATE_WINDOW_DAYS = 5;
+const DAY_MS = 86_400_000;
+
+function summarize(row: {
+  id: string;
+  date: Date;
+  description: string;
+  amount: Prisma.Decimal | string;
+}): RowSummary {
+  return {
+    id: row.id,
+    date: row.date.toISOString().slice(0, 10),
+    description: row.description,
+    amount: Number(row.amount).toFixed(2),
+  };
 }
 
 @Injectable()
@@ -59,6 +91,8 @@ export class ImportsService {
     let imported = 0;
     let skipped = 0;
     let errors = 0;
+    const inserted: RowSummary[] = [];
+    let possibleDuplicates: PossibleDuplicate[] = [];
 
     const categoryByName = new Map<string, string>();
     const categoriesWithKeywords: { id: string; keywords: string[] }[] = [];
@@ -132,7 +166,7 @@ export class ImportsService {
         if (!categoryId) categoryId = uncategorizedId;
 
         try {
-          await this.prisma.transaction.create({
+          const created = await this.prisma.transaction.create({
             data: {
               userId,
               accountId,
@@ -146,6 +180,7 @@ export class ImportsService {
               externalId: extId,
             },
           });
+          inserted.push(summarize(created));
           imported++;
         } catch (e) {
           if (
@@ -159,6 +194,11 @@ export class ImportsService {
         }
       }
 
+      possibleDuplicates = await this.findPossibleDuplicates(
+        accountId,
+        inserted,
+      );
+
       await this.prisma.importJob.update({
         where: { id: job.id },
         data: {
@@ -169,6 +209,7 @@ export class ImportsService {
             skipped,
             errors,
             total: rows.length,
+            possibleDuplicates: possibleDuplicates.length,
           },
         },
       });
@@ -189,7 +230,48 @@ export class ImportsService {
       imported,
       skipped,
       errors,
+      possibleDuplicates,
     };
+  }
+
+  /**
+   * Pair newly imported rows with hand-entered rows (no externalId) in the same account that have
+   * the same amount within a few days. Each hand-entered row is paired at most once.
+   */
+  private async findPossibleDuplicates(
+    accountId: string,
+    inserted: RowSummary[],
+  ): Promise<PossibleDuplicate[]> {
+    if (inserted.length === 0) return [];
+    const times = inserted.map((r) => Date.parse(r.date));
+    const window = DUPLICATE_WINDOW_DAYS * DAY_MS;
+    const manual = await this.prisma.transaction.findMany({
+      where: {
+        accountId,
+        externalId: null,
+        date: {
+          gte: new Date(Math.min(...times) - window),
+          lte: new Date(Math.max(...times) + window),
+        },
+      },
+      select: { id: true, date: true, description: true, amount: true },
+      orderBy: { date: 'asc' },
+    });
+    const claimed = new Set<string>();
+    const pairs: PossibleDuplicate[] = [];
+    for (const row of inserted) {
+      const match = manual.find(
+        (m) =>
+          !claimed.has(m.id) &&
+          Number(m.amount).toFixed(2) === row.amount &&
+          Math.abs(m.date.getTime() - Date.parse(row.date)) <= window,
+      );
+      if (match) {
+        claimed.add(match.id);
+        pairs.push({ imported: row, existing: summarize(match) });
+      }
+    }
+    return pairs;
   }
 
   async listJobs(userId: string) {
