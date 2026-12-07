@@ -5,12 +5,14 @@ import {
   getExpectedFixedExpenses,
 } from '@/api/revenue';
 import { getCategories } from '@/api/categories';
+import { fixedBillAmounts } from '@/lib/dashboard-insights';
 
 export type ChartCategory = {
-  previousTotal: number;
   id: string;
   name: string;
   total: number;
+  /** Same category's spending last month. */
+  previousTotal: number;
   budget: number;
   isFixed: boolean;
   over: boolean;
@@ -23,6 +25,8 @@ export type FixedCategoryDisplay = {
   budget: number;
   isFixed: boolean;
   over: boolean;
+  /** Showing the amount entered for the month because nothing was spent yet. */
+  planned: boolean;
 };
 
 export function useDashboardData(
@@ -77,14 +81,7 @@ export function useDashboardData(
       const actual = c.total;
       // For fixed categories with no transaction: use explicit expected amount, or else category budget as "expected" so it shows and counts (e.g. Gym $300 from Categories, no tx).
       const expectedAmount = expected ? expected.amount : c.budget;
-      const total = actual > 0 ? actual : expectedAmount;
-      const budget = expectedAmount;
-      return {
-        ...c,
-        total,
-        budget,
-        over: budget > 0 && total > budget,
-      };
+      return { ...c, ...fixedBillAmounts(actual, expectedAmount) };
     },
   );
   for (const exp of expectedFixed) {
@@ -92,10 +89,8 @@ export function useDashboardData(
       fixedCategories.push({
         id: exp.categoryId,
         name: exp.categoryName,
-        total: exp.amount,
-        budget: exp.amount,
+        ...fixedBillAmounts(0, exp.amount),
         isFixed: true,
-        over: false,
       });
     }
   }

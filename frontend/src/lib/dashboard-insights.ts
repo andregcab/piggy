@@ -27,3 +27,17 @@ export function freshnessLine(
       : `${uncategorizedCount} uncategorized`;
   return `Data through ${date} · ${tail}`;
 }
+
+/**
+ * What a fixed bill shows for the month. With real spending, that's the actual total; without any
+ * (rent paid from an account piggy doesn't track, a gym billed later), the amount entered for the
+ * month stands in and is marked planned so it isn't mistaken for money spent.
+ */
+export function fixedBillAmounts(
+  actual: number,
+  expectedAmount: number,
+): { total: number; budget: number; planned: boolean; over: boolean } {
+  const planned = actual <= 0 && expectedAmount > 0;
+  const total = planned ? expectedAmount : actual;
+  return { total, budget: expectedAmount, planned, over: expectedAmount > 0 && total > expectedAmount };
+}

@@ -22,10 +22,10 @@ test-first; each line links to the commit(s) once done. Status: `[ ]` todo, `[x]
 - [x] Splits shown as "your share of total"
 
 ## 3. Dashboard you can trust
-- [ ] Trends start at the first month with data
-- [ ] Change vs last month per category
-- [ ] "Data through … · N uncategorized" line
-- [ ] Planned (entered) vs actual fixed bills labelled
+- [x] Trends start at the first month with data
+- [x] Change vs last month per category
+- [x] "Data through … · N uncategorized" line
+- [x] Planned (entered) vs actual fixed bills labelled
 
 ## 4. Safety rails
 - [ ] "Delete all for this month" scoped to the selected account, shows the count, type to confirm

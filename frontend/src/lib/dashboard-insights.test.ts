@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { changeVsLastMonth, freshnessLine } from './dashboard-insights';
+import {
+  changeVsLastMonth,
+  fixedBillAmounts,
+  freshnessLine,
+} from './dashboard-insights';
 
 describe('changeVsLastMonth', () => {
   it('shows the difference with a direction', () => {
@@ -23,5 +27,29 @@ describe('freshnessLine', () => {
 
   it('is empty without data', () => {
     expect(freshnessLine(null, 0)).toBeNull();
+  });
+});
+
+describe('fixedBillAmounts', () => {
+  it('uses the real spending when there is some', () => {
+    expect(fixedBillAmounts(65.5, 50)).toEqual({
+      total: 65.5,
+      budget: 50,
+      planned: false,
+      over: true,
+    });
+  });
+
+  it('falls back to the entered amount, marked as planned, when nothing was spent', () => {
+    expect(fixedBillAmounts(0, 100)).toEqual({
+      total: 100,
+      budget: 100,
+      planned: true,
+      over: false,
+    });
+  });
+
+  it('is neither planned nor over without an amount', () => {
+    expect(fixedBillAmounts(0, 0)).toEqual({ total: 0, budget: 0, planned: false, over: false });
   });
 });

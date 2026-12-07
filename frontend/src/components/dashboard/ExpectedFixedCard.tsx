@@ -394,6 +394,14 @@ export function ExpectedFixedCard({
                       </Button>
                     </span>
                     {formatCurrency(actual)}
+                    {category.planned && (
+                      <span
+                        className="rounded border border-border px-1.5 text-xs text-muted-foreground"
+                        title="Nothing spent in this category yet; showing the amount you entered for the month."
+                      >
+                        planned
+                      </span>
+                    )}
                     {showVsExpected && (
                       <>
                         <span className="text-muted-foreground">
