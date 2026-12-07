@@ -1,7 +1,7 @@
 # Improvements: monthly routine
 
 Work list from the December 2026 live review, scoped to small and medium items. Every change is
-test-first; each line links to the commit(s) once done. Status: `[ ]` todo, `[x]` done.
+test-first and has its own commit (see `git log`). Status: `[ ]` todo, `[x]` done.
 
 ## 1. Safe import
 - [x] Decode HTML entities in descriptions at import (`&amp;` → `&`); clean existing rows
@@ -52,4 +52,4 @@ test-first; each line links to the commit(s) once done. Status: `[ ]` todo, `[x]
 - Netting refunds against their category (changes dashboard math; needs a decision)
 
 ## Follow-ups outside the repo
-- [ ] piggy-import skill: use the same fingerprints and entity decoding as the app
+- [x] piggy-import skill: uses the same fingerprints (`fp1-`) and entity decoding as the app, verified byte-for-byte; matching decodes both sides, so it is safe before and after the deploy
