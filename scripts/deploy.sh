@@ -31,63 +31,70 @@ compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
 log() { printf '\n==> %s\n' "$*"; }
 image_of() { docker inspect --format '{{.Config.Image}}' "$(compose ps -q "$1")"; }
 
-cd "$REPO"
-if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
-  echo "The checkout at $REPO has local changes; refusing to deploy." >&2
-  exit 1
-fi
-
-git fetch --quiet origin
-NEW_SHA="$(git rev-parse --verify "${REF}^{commit}")"
-OLD_SHA="$(git rev-parse HEAD)"
-log "Deploying ${NEW_SHA:0:8} (running ${OLD_SHA:0:8})"
-
-log "Backing up the database"
-mkdir -p "$BACKUP_DIR"
-BACKUP="$BACKUP_DIR/piggy-predeploy-$(date +%Y%m%d-%H%M%S)-${OLD_SHA:0:8}.dump"
-compose exec -T piggy-db pg_dump -U piggy -Fc piggy > "$BACKUP"
-echo "    $BACKUP ($(du -h "$BACKUP" | cut -f1))"
-
-log "Tagging the running images for rollback"
-declare -A IMAGE
-for s in "${SERVICES[@]}"; do
-  IMAGE[$s]="$(image_of "$s")"
-  docker image tag "${IMAGE[$s]}" "${IMAGE[$s]%:*}:rollback"
-  echo "    ${IMAGE[$s]} -> ${IMAGE[$s]%:*}:rollback"
-done
-
 rollback() {
   log "Rolling back to ${OLD_SHA:0:8}"
   git checkout --quiet --detach "$OLD_SHA"
   for s in "${SERVICES[@]}"; do
     docker image tag "${IMAGE[$s]%:*}:rollback" "${IMAGE[$s]}"
   done
-  compose up -d --no-build "${SERVICES[@]}"
+  compose up -d --no-build --no-deps "${SERVICES[@]}"
   echo "    Rolled back the code and containers. Database migrations were not reversed."
   echo "    To restore the data itself: compose exec -T piggy-db pg_restore -U piggy -d piggy --clean --if-exists < $BACKUP"
   exit 1
 }
 
-log "Checking out ${NEW_SHA:0:8}"
-git checkout --quiet --detach "$NEW_SHA"
-
-log "Building images"
-compose build "${SERVICES[@]}" || rollback
-
-log "Applying database migrations"
-compose run --rm --no-deps piggy-api npx prisma migrate deploy || rollback
-
-log "Restarting"
-compose up -d --no-build "${SERVICES[@]}" || rollback
-
-log "Waiting for $HEALTH_URL"
-for _ in $(seq 1 30); do
-  if curl -fsS --max-time 3 "$HEALTH_URL" >/dev/null 2>&1; then
-    log "Deployed ${NEW_SHA:0:8}: healthy"
-    exit 0
+# Everything runs inside main(), which bash parses completely before running it. Part-way through,
+# the script checks out another commit, which may contain a different version of this file, and bash
+# reads scripts incrementally; outside a function the rest of the run could come from the new file.
+main() {
+  cd "$REPO"
+  if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    echo "The checkout at $REPO has local changes; refusing to deploy." >&2
+    exit 1
   fi
-  sleep 2
-done
-echo "    Not healthy after 60s. Last API logs:"
-compose logs --tail 30 piggy-api || true
-rollback
+
+  git fetch --quiet origin
+  NEW_SHA="$(git rev-parse --verify "${REF}^{commit}")"
+  OLD_SHA="$(git rev-parse HEAD)"
+  log "Deploying ${NEW_SHA:0:8} (running ${OLD_SHA:0:8})"
+
+  log "Backing up the database"
+  mkdir -p "$BACKUP_DIR"
+  BACKUP="$BACKUP_DIR/piggy-predeploy-$(date +%Y%m%d-%H%M%S)-${OLD_SHA:0:8}.dump"
+  compose exec -T piggy-db pg_dump -U piggy -Fc piggy > "$BACKUP"
+  echo "    $BACKUP ($(du -h "$BACKUP" | cut -f1))"
+
+  log "Tagging the running images for rollback"
+  declare -gA IMAGE
+  for s in "${SERVICES[@]}"; do
+    IMAGE[$s]="$(image_of "$s")"
+    docker image tag "${IMAGE[$s]}" "${IMAGE[$s]%:*}:rollback"
+    echo "    ${IMAGE[$s]} -> ${IMAGE[$s]%:*}:rollback"
+  done
+
+  log "Checking out ${NEW_SHA:0:8}"
+  git checkout --quiet --detach "$NEW_SHA"
+
+  log "Building images"
+  compose build "${SERVICES[@]}" || rollback
+
+  log "Applying database migrations"
+  compose run --rm --no-deps piggy-api npx prisma migrate deploy || rollback
+
+  log "Restarting"
+  compose up -d --no-build --no-deps "${SERVICES[@]}" || rollback
+
+  log "Waiting for $HEALTH_URL"
+  for _ in $(seq 1 30); do
+    if curl -fsS --max-time 3 "$HEALTH_URL" >/dev/null 2>&1; then
+      log "Deployed ${NEW_SHA:0:8}: healthy"
+      exit 0
+    fi
+    sleep 2
+  done
+  echo "    Not healthy after 60s. Last API logs:"
+  compose logs --tail 30 piggy-api || true
+  rollback
+}
+
+main "$@"; exit
