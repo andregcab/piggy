@@ -61,7 +61,6 @@ describe('RevenueService', () => {
           where: {
             userId_year_month: { userId: 'user-1', year: 2025, month: 2 },
           },
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Jest expect.objectContaining returns any in nested matchers
           create: expect.objectContaining({ amount: 6000 }),
           update: { amount: 6000 },
         }),

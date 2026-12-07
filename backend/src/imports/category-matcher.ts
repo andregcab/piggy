@@ -29,6 +29,23 @@ export interface CategoryMatchInput {
   categoriesWithKeywords: { id: string; keywords: string[] }[];
 }
 
+/** Build matcher input from categories: names for exact matches, explicit keywords (lowercased, de-duplicated). */
+export function buildCategoryMatchInput(
+  categories: { id: string; name: string; keywords?: string[] | null }[],
+): CategoryMatchInput {
+  const categoryByName = new Map<string, string>();
+  const categoriesWithKeywords: { id: string; keywords: string[] }[] = [];
+  for (const c of categories) {
+    categoryByName.set(c.name.toLowerCase(), c.id);
+    const explicit = c.keywords?.filter((k) => k?.trim()) ?? [];
+    const keywords = [
+      ...new Set(explicit.map((k) => k.toLowerCase().trim())),
+    ].filter(Boolean);
+    categoriesWithKeywords.push({ id: c.id, keywords });
+  }
+  return { categoryByName, categoriesWithKeywords };
+}
+
 export type CategoryMatchVia = 'exact_name' | 'keyword' | 'none';
 
 export interface CategoryMatchDetail {

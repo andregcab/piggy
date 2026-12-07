@@ -4,7 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  buildCategoryMatchInput,
+  matchCategoryDetailed,
+} from '../imports/category-matcher';
 import { decimalToString } from '../prisma/decimal-utils';
+import { assertOwnCategory } from '../prisma/prisma-helpers';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
@@ -79,6 +84,9 @@ export class TransactionsService {
     if (!account) {
       throw new BadRequestException('Account not found');
     }
+    if (dto.categoryId) {
+      await assertOwnCategory(this.prisma, userId, dto.categoryId);
+    }
 
     const amount =
       dto.type === 'debit' ? -Math.abs(dto.amount) : Math.abs(dto.amount);
@@ -146,68 +154,55 @@ export class TransactionsService {
     return { deleted: result.count };
   }
 
+  /**
+   * Categorize the month's uncategorized transactions by keyword.
+   *
+   * Only rows with no category (or the user's "Uncategorized" category) are touched: a category
+   * the user picked is never overwritten. Matching is the same as CSV import (exact name, then
+   * longest keyword). Month boundaries are UTC, like analytics, because dates are stored as UTC
+   * midnight.
+   */
   async reApplyCategories(
     userId: string,
     year: number,
     month: number,
   ): Promise<{ updated: number }> {
-    const start = new Date(year, month - 1, 1);
-    const end = new Date(year, month, 0, 23, 59, 59);
+    const start = new Date(Date.UTC(year, month - 1, 1));
+    const end = new Date(Date.UTC(year, month, 1));
 
-    const categoriesWithKeywords: { id: string; keywords: string[] }[] = [];
-    const list = await this.prisma.category.findMany({
-      where: {
-        userId,
-        isActive: true,
-      },
-      select: { id: true, name: true, keywords: true },
-      orderBy: { name: 'asc' },
+    const categories = await this.prisma.category.findMany({
+      where: { userId },
+      select: { id: true, name: true, keywords: true, isActive: true },
     });
-    list.forEach((c) => {
-      const explicit = c.keywords?.filter((k) => k?.trim()) ?? [];
-      const nameLower = c.name.toLowerCase().trim();
-      const effective = [
-        ...new Set([nameLower, ...explicit.map((k) => k.toLowerCase().trim())]),
-      ].filter(Boolean);
-      categoriesWithKeywords.push({ id: c.id, keywords: effective });
-    });
-
-    function matchCategoryByKeyword(text: string): string | null {
-      if (!text?.trim()) return null;
-      const textLower = text.toLowerCase();
-      for (const cat of categoriesWithKeywords) {
-        for (const kw of cat.keywords) {
-          if (!kw?.trim()) continue;
-          const kwLower = kw.toLowerCase();
-          const matches =
-            textLower.includes(kwLower) || kwLower.includes(textLower);
-          if (matches) return cat.id;
-        }
-      }
-      return null;
-    }
+    const uncategorized = categories.find(
+      (c) => c.name.toLowerCase() === 'uncategorized',
+    );
+    const matchInput = buildCategoryMatchInput(
+      categories.filter((c) => c.isActive && c.id !== uncategorized?.id),
+    );
 
     const transactions = await this.prisma.transaction.findMany({
       where: {
         userId,
-        date: { gte: start, lte: end },
+        date: { gte: start, lt: end },
         isExcluded: false,
+        OR: [
+          { categoryId: null },
+          ...(uncategorized ? [{ categoryId: uncategorized.id }] : []),
+        ],
       },
-      select: { id: true, description: true, categoryId: true },
+      select: { id: true, description: true },
     });
 
     let updated = 0;
     for (const tx of transactions) {
-      const matchedId = matchCategoryByKeyword(tx.description);
-      // Only update when we have a positive keyword match that differs from current.
-      // Do NOT overwrite with Uncategorized - preserve manual/CSV-assigned categories.
-      if (matchedId != null && matchedId !== (tx.categoryId ?? null)) {
-        await this.prisma.transaction.update({
-          where: { id: tx.id },
-          data: { categoryId: matchedId },
-        });
-        updated++;
-      }
+      const { categoryId } = matchCategoryDetailed(tx.description, matchInput);
+      if (!categoryId) continue;
+      await this.prisma.transaction.update({
+        where: { id: tx.id },
+        data: { categoryId },
+      });
+      updated++;
     }
 
     return { updated };
@@ -224,6 +219,9 @@ export class TransactionsService {
     const data: Prisma.TransactionUpdateInput = {};
     if (dto.date !== undefined) data.date = new Date(dto.date);
     if (dto.description !== undefined) data.description = dto.description;
+    if (dto.categoryId) {
+      await assertOwnCategory(this.prisma, userId, dto.categoryId);
+    }
     if (dto.categoryId !== undefined) {
       data.category =
         dto.categoryId === null

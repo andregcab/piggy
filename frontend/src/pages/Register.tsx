@@ -8,6 +8,7 @@ import { AuthPageLayout } from '@/components/AuthPageLayout';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 import { cn } from '@/lib/utils';
 import { validateUsername, validatePassword } from '@/lib/validation';
+import { useRegistrationEnabled } from '@/hooks/useRegistrationEnabled';
 
 export function Register() {
   const [username, setUsername] = useState('');
@@ -25,6 +26,7 @@ export function Register() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const passwordConfirmRef = useRef<HTMLInputElement>(null);
   const { register } = useAuth();
+  const registrationEnabled = useRegistrationEnabled();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -74,20 +76,33 @@ export function Register() {
     }
   }
 
+  const signInFooter = (
+    <p className="text-center text-sm text-muted-foreground">
+      Already have an account?{' '}
+      <Link
+        to="/login"
+        className="text-primary underline-offset-4 hover:underline"
+      >
+        Sign in
+      </Link>
+    </p>
+  );
+
+  if (registrationEnabled === false) {
+    return (
+      <AuthPageLayout title="Sign-up is closed" footer={signInFooter}>
+        <p className="text-sm text-muted-foreground">
+          This piggy is invite-only right now. Ask the owner to open sign-up
+          for you.
+        </p>
+      </AuthPageLayout>
+    );
+  }
+
   return (
     <AuthPageLayout
       title="Create account"
-      footer={
-        <p className="text-center text-sm text-muted-foreground">
-          Already have an account?{' '}
-          <Link
-            to="/login"
-            className="text-primary underline-offset-4 hover:underline"
-          >
-            Sign in
-          </Link>
-        </p>
-      }
+      footer={signInFooter}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (

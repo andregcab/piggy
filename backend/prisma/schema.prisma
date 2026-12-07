@@ -11,6 +11,8 @@ model User {
   username      String    @unique
   passwordHash  String
   monthlyIncome Decimal?  @db.Decimal(12, 2)
+  /// Bumped on password change; tokens carrying an older version are rejected.
+  tokenVersion  Int       @default(0)
   createdAt     DateTime  @default(now())
 
   accounts        Account[]

@@ -18,6 +18,8 @@ export type AuthContextValue = {
   ) => Promise<void>;
   logout: () => void;
   setAuth: (user: User, token: string) => void;
+  /** Swap in a refreshed token for the same user (e.g. after a password change). */
+  replaceToken: (token: string) => void;
   updateUser: (user: User) => void;
 };
 

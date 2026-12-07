@@ -11,16 +11,7 @@
     <title>Piggy</title>
   </head>
   <body>
-    <script>
-      (function () {
-        const stored = localStorage.getItem("budget-tracker-theme");
-        const dark =
-          stored === "dark" ||
-          (!stored &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches);
-        if (dark) document.documentElement.classList.add("dark");
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

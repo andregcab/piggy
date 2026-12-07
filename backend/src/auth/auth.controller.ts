@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Patch, Post, UseGuards } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
@@ -6,6 +7,7 @@ import { RegisterDto } from './dto/register.dto';
 import { UpdateMeDto } from './dto/update-me.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './current-user.decorator';
+import { registrationEnabled } from './registration';
 
 import type { UserPayload } from './types/user-payload';
 
@@ -13,12 +15,21 @@ import type { UserPayload } from './types/user-payload';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  /** Public settings the sign-in pages need before anyone is logged in. */
+  @Get('config')
+  config() {
+    return { registrationEnabled: registrationEnabled() };
+  }
+
   @Post('register')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ auth: { limit: 5, ttl: 60 * 60_000 } })
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto.username, dto.password);
   }
 
   @Post('login')
+  @UseGuards(ThrottlerGuard)
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto.username, dto.password);
   }
@@ -41,7 +52,7 @@ export class AuthController {
     @CurrentUser() user: UserPayload,
     @Body() dto: ChangePasswordDto,
   ) {
-    await this.authService.changePassword(
+    return this.authService.changePassword(
       user.id,
       dto.currentPassword,
       dto.newPassword,

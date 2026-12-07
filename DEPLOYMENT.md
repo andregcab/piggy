@@ -43,6 +43,8 @@ cp backend/.env.example backend/.env
 | `PORT` | No | Default 3000 |
 | `CORS_ORIGIN` | No | Comma-separated allowed origins, e.g. `https://budget.home` |
 | `NODE_ENV` | No | Set to `production` for prod |
+| `REGISTRATION_ENABLED` | No | `false` closes sign-up (existing users still log in). Unset = open |
+| `AUTH_RATE_LIMIT` | No | `off` disables login/register rate limiting (tests, emergencies) |
 
 ---
 
@@ -160,6 +162,25 @@ Restart=on-failure
 [Install]
 WantedBy=multi-user.target
 ```
+
+---
+
+## 8. Updating a Docker deployment
+
+`scripts/deploy.sh` updates a running Docker Compose deployment (services `piggy-db`,
+`piggy-api`, `piggy-web`). Run it on the server from the piggy checkout:
+
+```bash
+./scripts/deploy.sh              # deploy origin/main
+./scripts/deploy.sh <commit|ref> # deploy something else
+```
+
+It dumps the database to `~/piggy-backups/`, tags the running images as `:rollback`, builds,
+runs `prisma migrate deploy` from the new API image, restarts, and polls `/api/health` through
+nginx. If the build, migration, restart or health check fails, it puts the previous images and
+commit back. Migrations are not reversed, so keep them additive; restore the dump if the data
+itself needs to go back. Override `COMPOSE_FILE`, `BACKUP_DIR` or `HEALTH_URL` if your layout
+differs from servo's.
 
 ---
 
