@@ -19,6 +19,7 @@ import { categoryUpdateBody,
   formatTransactionAmount,
   formatTransactionDateDisplay,
   getMyShareDisplay,
+  splitTotalHint,
 } from '@/lib/transaction-utils';
 import type { UseMutationResult } from '@tanstack/react-query';
 
@@ -268,6 +269,11 @@ export function TransactionCard({
               }
             >
               {formatTransactionAmount(transaction)}
+              {splitTotalHint(transaction) && (
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {splitTotalHint(transaction)}
+                </span>
+              )}
             </p>
           </div>
           <div className="flex items-center gap-1 shrink-0">

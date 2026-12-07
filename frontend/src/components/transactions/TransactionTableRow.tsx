@@ -20,6 +20,7 @@ import { categoryUpdateBody,
   formatTransactionDateDisplay,
   getMyShareDisplay,
   parseMMDDYYToISO,
+  splitTotalHint,
 } from '@/lib/transaction-utils';
 import type { UseMutationResult } from '@tanstack/react-query';
 
@@ -237,6 +238,11 @@ export function TransactionTableRow({
             }
           >
             {formatTransactionAmount(transaction)}
+            {splitTotalHint(transaction) && (
+              <span className="block text-xs text-muted-foreground">
+                {splitTotalHint(transaction)}
+              </span>
+            )}
           </span>
         )}
       </TableCell>

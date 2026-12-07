@@ -12,14 +12,14 @@ test-first; each line links to the commit(s) once done. Status: `[ ]` todo, `[x]
 - [x] Import page: lasting result summary, import history, accurate help text
 
 ## 2. Month review (Transactions)
-- [ ] "To date" includes the whole last day
-- [ ] Search by description
-- [ ] Total for the filtered rows
-- [ ] Up to 250 rows per page
-- [ ] Month picker (previous / next month)
-- [ ] Change a category straight from the row (no edit mode)
-- [ ] Readable merchant names (raw bank text on hover)
-- [ ] Splits shown as "your share of total"
+- [x] "To date" includes the whole last day
+- [x] Search by description
+- [x] Total for the filtered rows
+- [x] Up to 250 rows per page
+- [x] Month picker (previous / next month)
+- [x] Change a category straight from the row (no edit mode)
+- [x] Readable merchant names (raw bank text on hover)
+- [x] Splits shown as "your share of total"
 
 ## 3. Dashboard you can trust
 - [ ] Trends start at the first month with data
