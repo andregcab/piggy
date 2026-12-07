@@ -11,7 +11,41 @@ export type TrendsPointDto = {
 export class AnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getMonthlySummary(userId: string, year: number, month: number) {
+  /** Spending per category key (category id, or 'uncategorized') for one month. */
+  private async spendByCategory(
+    userId: string,
+    year: number,
+    month: number,
+  ): Promise<Map<string, number>> {
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        userId,
+        date: {
+          gte: new Date(Date.UTC(year, month - 1, 1)),
+          lt: new Date(Date.UTC(year, month, 1)),
+        },
+        amount: { lt: 0 },
+        isExcluded: false,
+      },
+      select: { amount: true, myShare: true, categoryId: true },
+    });
+    const totals = new Map<string, number>();
+    for (const r of rows) {
+      const key = r.categoryId ?? 'uncategorized';
+      totals.set(
+        key,
+        (totals.get(key) ?? 0) + Math.abs(Number(r.myShare ?? r.amount)),
+      );
+    }
+    return totals;
+  }
+
+  async getMonthlySummary(
+    userId: string,
+    year: number,
+    month: number,
+    { details = true }: { details?: boolean } = {},
+  ) {
     // Use UTC month boundaries so the filter is timezone-independent and matches calendar month.
     const start = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
     const end = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
@@ -107,9 +141,45 @@ export class AnalyticsService {
     const totalRevenue = baseRevenue + additionalTotal;
     const savings = totalRevenue - totalSpend;
 
+    // Context for the dashboard (skipped for trends, which only need savings).
+    let previous = new Map<string, number>();
+    let uncategorizedCount = 0;
+    let dataThrough: string | null = null;
+    if (details) {
+      const prev =
+        month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 };
+      const [prevTotals, uncategorized, latest] = await Promise.all([
+        this.spendByCategory(userId, prev.y, prev.m),
+        this.prisma.transaction.count({
+          where: {
+            userId,
+            date: { gte: start, lte: end },
+            isExcluded: false,
+            OR: [
+              { categoryId: null },
+              {
+                category: {
+                  name: { equals: 'Uncategorized', mode: 'insensitive' },
+                },
+              },
+            ],
+          },
+        }),
+        this.prisma.transaction.aggregate({
+          where: { userId },
+          _max: { date: true },
+        }),
+      ]);
+      previous = prevTotals;
+      uncategorizedCount = uncategorized;
+      dataThrough = latest._max.date?.toISOString().slice(0, 10) ?? null;
+    }
+
     return {
       year,
       month,
+      uncategorizedCount,
+      dataThrough,
       totalSpend: Math.round(totalSpend * 100) / 100,
       totalRevenue: Math.round(totalRevenue * 100) / 100,
       savings: Math.round(savings * 100) / 100,
@@ -118,6 +188,7 @@ export class AnalyticsService {
           id,
           name,
           total: Math.round(total * 100) / 100,
+          previousTotal: Math.round((previous.get(id) ?? 0) * 100) / 100,
           budget: Math.round(budget * 100) / 100,
           isFixed,
         }),
@@ -132,6 +203,15 @@ export class AnalyticsService {
     month: number,
     months: number = 12,
   ): Promise<TrendsPointDto[]> {
+    // Months before the first transaction would count the whole income as saved.
+    const first = await this.prisma.transaction.aggregate({
+      where: { userId },
+      _min: { date: true },
+    });
+    if (!first._min.date) return [];
+    const firstIndex =
+      first._min.date.getUTCFullYear() * 12 + first._min.date.getUTCMonth();
+
     const points: TrendsPointDto[] = [];
     for (let i = months - 1; i >= 0; i--) {
       let m = month - i;
@@ -144,7 +224,10 @@ export class AnalyticsService {
         m -= 12;
         y += 1;
       }
-      const summary = await this.getMonthlySummary(userId, y, m);
+      if (y * 12 + (m - 1) < firstIndex) continue;
+      const summary = await this.getMonthlySummary(userId, y, m, {
+        details: false,
+      });
       points.push({
         year: summary.year,
         month: summary.month,
