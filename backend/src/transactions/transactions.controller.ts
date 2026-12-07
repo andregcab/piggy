@@ -8,8 +8,10 @@ import {
   Param,
   Post,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TransactionsService } from './transactions.service';
@@ -53,6 +55,32 @@ export class TransactionsController {
       page: page ? parseInt(page, 10) : undefined,
       limit: limit ? parseInt(limit, 10) : undefined,
       sortOrder,
+    });
+  }
+
+  @Get('export')
+  async exportCsv(
+    @CurrentUser() user: UserPayload,
+    @Res({ passthrough: true }) res: Response,
+    @Query('search') search?: string,
+    @Query('accountId') accountId?: string,
+    @Query('categoryId') categoryId?: string,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
+  ) {
+    const name =
+      `transactions-${fromDate || 'all'}-${toDate || 'all'}.csv`.replace(
+        /[^\w.-]/g,
+        '_',
+      );
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+    return this.transactionsService.exportCsv(user.id, {
+      search,
+      accountId,
+      categoryId,
+      fromDate,
+      toDate,
     });
   }
 

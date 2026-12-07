@@ -9,6 +9,7 @@ import {
   matchCategoryDetailed,
 } from '../imports/category-matcher';
 import { decimalToString } from '../prisma/decimal-utils';
+import { toCsv } from './transactions-csv';
 import { assertOwnCategory } from '../prisma/prisma-helpers';
 import {
   loadMerchantRules,
@@ -60,7 +61,11 @@ export interface TransactionFilters {
 export class TransactionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(userId: string, filters: TransactionFilters) {
+  /** Where-clause for the list filters, shared by the list and the CSV export. */
+  private filterWhere(
+    userId: string,
+    filters: TransactionFilters,
+  ): Prisma.TransactionWhereInput {
     const where: Prisma.TransactionWhereInput = { userId };
     if (filters.accountId) where.accountId = filters.accountId;
     if (filters.categoryId) where.categoryId = filters.categoryId;
@@ -75,6 +80,39 @@ export class TransactionsService {
       if (filters.maxAmount != null)
         where.amount.lte = new Prisma.Decimal(filters.maxAmount);
     }
+    return where;
+  }
+
+  /** The filtered rows (no paging, oldest first) as CSV. */
+  async exportCsv(
+    userId: string,
+    filters: TransactionFilters,
+  ): Promise<string> {
+    const rows = await this.prisma.transaction.findMany({
+      where: this.filterWhere(userId, filters),
+      include: {
+        category: { select: { name: true } },
+        account: { select: { name: true } },
+      },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      take: 20_000,
+    });
+    return toCsv(
+      rows.map((t) => ({
+        date: t.date,
+        description: t.description,
+        amount: t.amount.toString(),
+        myShare: t.myShare?.toString() ?? null,
+        category: t.category?.name ?? null,
+        account: t.account.name,
+        isExcluded: t.isExcluded,
+        notes: t.notes,
+      })),
+    );
+  }
+
+  async findAll(userId: string, filters: TransactionFilters) {
+    const where = this.filterWhere(userId, filters);
 
     const page = Math.max(1, filters.page ?? 1);
     const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, filters.limit ?? 20));

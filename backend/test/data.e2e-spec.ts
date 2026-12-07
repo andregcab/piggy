@@ -253,6 +253,45 @@ describe('accounts, transactions and analytics (e2e)', () => {
       ).toEqual(['CHECKING']);
     });
 
+    it('exports the filtered rows as CSV', async () => {
+      await addTx({
+        date: '2026-11-06',
+        description: 'LUNCH, WITH "FRIENDS"',
+        amount: 15,
+        categoryId: cats['Groceries'],
+      });
+      await addTx({
+        date: '2026-11-05',
+        description: 'DINNER',
+        amount: 100,
+        myShare: 40,
+      });
+      const omitted = await addTx({
+        date: '2026-11-07',
+        description: '=HYPERLINK("x")',
+        amount: 70,
+      });
+      await alice
+        .patch(`/transactions/${omitted.id}`)
+        .send({ isExcluded: true })
+        .expect(200);
+      await addTx({ date: '2026-12-01', description: 'NEXT MONTH', amount: 1 });
+
+      const res = await alice
+        .get('/transactions/export?fromDate=2026-11-01&toDate=2026-11-30')
+        .expect(200)
+        .expect('Content-Type', /text\/csv/);
+      expect(res.headers['content-disposition']).toMatch(
+        /attachment; filename="transactions/,
+      );
+      expect(res.text.trim().split('\n')).toEqual([
+        'Date,Description,Amount,My share,Category,Account,Omitted,Notes',
+        '2026-11-05,DINNER,-100.00,-40.00,,Card,no,',
+        '2026-11-06,"LUNCH, WITH ""FRIENDS""",-15.00,,Groceries,Card,no,',
+        `2026-11-07,"'=HYPERLINK(""x"")",-70.00,,,Card,yes,`,
+      ]);
+    });
+
     it('allows up to 250 rows per page', async () => {
       expect((await list('limit=250')).limit).toBe(250);
       expect((await list('limit=1000')).limit).toBe(250);
