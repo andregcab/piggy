@@ -28,8 +28,8 @@ test-first; each line links to the commit(s) once done. Status: `[ ]` todo, `[x]
 - [x] Planned (entered) vs actual fixed bills labelled
 
 ## 4. Safety rails
-- [ ] "Delete all for this month" scoped to the selected account, shows the count, type to confirm
-- [ ] Deleting an account: shows the transaction count, type the name to confirm
+- [x] "Delete all for this month" scoped to the selected account, shows the count, type to confirm
+- [x] Deleting an account: shows the transaction count, type the name to confirm
 
 ## 5. Categories that stick
 - [ ] Keywords match whole words only (no more "fun" in FUND, "spa" in GLASSPANE)
