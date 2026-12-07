@@ -219,6 +219,40 @@ describe('accounts, transactions and analytics (e2e)', () => {
       expect((await list('search=lunch')).sum).toBe('-15.00');
     });
 
+    it('deletes a month for one account only when asked', async () => {
+      const other = (
+        (
+          await alice
+            .post('/accounts')
+            .send({ name: 'Checking', type: 'checking' })
+            .expect(201)
+        ).body as { id: string }
+      ).id;
+      await addTx({ date: '2026-11-05', description: 'CARD', amount: 1 });
+      await alice
+        .post('/transactions')
+        .send({
+          accountId: other,
+          type: 'debit',
+          date: '2026-11-05',
+          description: 'CHECKING',
+          amount: 1,
+        })
+        .expect(201);
+
+      const del = await alice
+        .delete(
+          `/transactions?fromDate=2026-11-01&toDate=2026-11-30&accountId=${accountId}`,
+        )
+        .expect(200);
+      expect((del.body as { deleted: number }).deleted).toBe(1);
+      expect(
+        (await list('fromDate=2026-11-01&toDate=2026-11-30')).items.map(
+          (t) => t.description,
+        ),
+      ).toEqual(['CHECKING']);
+    });
+
     it('allows up to 250 rows per page', async () => {
       expect((await list('limit=250')).limit).toBe(250);
       expect((await list('limit=1000')).limit).toBe(250);

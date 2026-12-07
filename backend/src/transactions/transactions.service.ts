@@ -180,10 +180,16 @@ export class TransactionsService {
     return { deleted: result.count };
   }
 
-  async removeByDateRange(userId: string, fromDate: string, toDate: string) {
+  async removeByDateRange(
+    userId: string,
+    fromDate: string,
+    toDate: string,
+    accountId?: string,
+  ) {
     const result = await this.prisma.transaction.deleteMany({
       where: {
         userId,
+        ...(accountId && { accountId }),
         date: dateRangeFilter(fromDate, toDate),
       },
     });

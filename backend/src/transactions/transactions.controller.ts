@@ -100,6 +100,7 @@ export class TransactionsController {
     @CurrentUser() user: UserPayload,
     @Query('fromDate') fromDate: string,
     @Query('toDate') toDate: string,
+    @Query('accountId') accountId?: string,
   ) {
     if (!fromDate || !toDate) {
       throw new BadRequestException('fromDate and toDate are required');
@@ -108,6 +109,7 @@ export class TransactionsController {
       user.id,
       fromDate,
       toDate,
+      accountId,
     );
   }
 }
