@@ -87,6 +87,8 @@ describe('user-preferences', () => {
     it('persists and retrieves', () => {
       setTransactionsPerPage('user-1', 100);
       expect(getTransactionsPerPage('user-1')).toBe(100);
+      setTransactionsPerPage('user-1', 250);
+      expect(getTransactionsPerPage('user-1')).toBe(250);
     });
 
     it('does nothing when userId is null', () => {

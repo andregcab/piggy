@@ -90,6 +90,8 @@ export type TransactionsResponse = {
   total: number;
   page: number;
   limit: number;
+  /** Total of the filtered rows (my share for splits, omitted rows left out), e.g. "-1234.56". */
+  sum: string;
 };
 
 /** Import result from CSV import */

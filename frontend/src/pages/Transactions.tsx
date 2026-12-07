@@ -5,6 +5,7 @@ import { useTransactions } from '@/hooks/useTransactions';
 import { useTransactionMutations } from '@/hooks/useTransactionMutations';
 import { useTransactionEditState } from '@/hooks/useTransactionEditState';
 import type { TransactionRow } from '@/types';
+import { formatAmount } from '@/lib/transaction-utils';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -57,7 +58,10 @@ export function Transactions() {
     isLoading,
     items,
     total,
+    sum,
     totalPages,
+    search,
+    setSearch,
   } = useTransactions();
 
   const {
@@ -79,6 +83,8 @@ export function Transactions() {
       <h1 className="text-2xl font-semibold">Transactions</h1>
 
       <TransactionFiltersCard
+        search={search}
+        onSearchChange={setSearch}
         accounts={accounts}
         categories={categories}
         accountId={accountId}
@@ -93,7 +99,16 @@ export function Transactions() {
 
       <Card className="mt-4">
         <CardHeader className="flex flex-col gap-3">
-          <CardTitle>Transactions ({total})</CardTitle>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <CardTitle>Transactions ({total})</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Total{' '}
+              <span className="font-medium text-foreground tabular-nums">
+                {formatAmount(sum)}
+              </span>{' '}
+              (your share, omitted rows left out)
+            </p>
+          </div>
           <div className="flex flex-row items-center gap-3 flex-nowrap min-w-0 overflow-x-auto">
             <Button
               variant="outline"
@@ -140,7 +155,7 @@ export function Transactions() {
               <Select
                 value={String(limit)}
                 onValueChange={(v) => {
-                  const next = parseInt(v, 10) as 25 | 50 | 100;
+                  const next = parseInt(v, 10) as 25 | 50 | 100 | 250;
                   setLimit(next);
                 }}
               >
@@ -151,6 +166,7 @@ export function Transactions() {
                   <SelectItem value="25">25</SelectItem>
                   <SelectItem value="50">50</SelectItem>
                   <SelectItem value="100">100</SelectItem>
+                  <SelectItem value="250">250</SelectItem>
                 </SelectContent>
               </Select>
             </div>

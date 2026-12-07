@@ -3,7 +3,8 @@ import type { TransactionRow, TransactionsResponse } from '@/types';
 
 export type TransactionSortOrder = 'asc' | 'desc';
 
-export async function getTransactions(params: {
+export type TransactionQuery = {
+  search?: string;
   accountId?: string;
   categoryId?: string;
   fromDate?: string;
@@ -11,8 +12,13 @@ export async function getTransactions(params: {
   page?: number;
   limit?: number;
   sortOrder?: TransactionSortOrder;
-}): Promise<TransactionsResponse> {
+};
+
+/** Query string for GET /transactions; empty filters and blank search are left out. */
+export function transactionsQueryString(params: TransactionQuery): string {
   const sp = new URLSearchParams();
+  const search = params.search?.trim();
+  if (search) sp.set('search', search);
   if (params.accountId) sp.set('accountId', params.accountId);
   if (params.categoryId) sp.set('categoryId', params.categoryId);
   if (params.fromDate) sp.set('fromDate', params.fromDate);
@@ -20,7 +26,15 @@ export async function getTransactions(params: {
   if (params.page) sp.set('page', String(params.page));
   if (params.limit) sp.set('limit', String(params.limit));
   if (params.sortOrder) sp.set('sortOrder', params.sortOrder);
-  return api<TransactionsResponse>(`/transactions?${sp}`);
+  return sp.toString();
+}
+
+export async function getTransactions(
+  params: TransactionQuery,
+): Promise<TransactionsResponse> {
+  return api<TransactionsResponse>(
+    `/transactions?${transactionsQueryString(params)}`,
+  );
 }
 
 export async function updateTransaction(

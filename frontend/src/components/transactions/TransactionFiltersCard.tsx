@@ -5,6 +5,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Combobox } from '@/components/ui/combobox';
 import { DatePicker } from '@/components/ui/date-picker';
 
@@ -12,6 +13,8 @@ type Account = { id: string; name: string };
 type Category = { id: string; name: string };
 
 type TransactionFiltersCardProps = {
+  search: string;
+  onSearchChange: (v: string) => void;
   accounts: Account[];
   categories: Category[];
   accountId: string;
@@ -25,6 +28,8 @@ type TransactionFiltersCardProps = {
 };
 
 export function TransactionFiltersCard({
+  search,
+  onSearchChange,
   accounts,
   categories,
   accountId,
@@ -42,6 +47,16 @@ export function TransactionFiltersCard({
         <CardTitle>Filters</CardTitle>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-2 min-w-0 sm:col-span-2 lg:col-span-4">
+          <Label htmlFor="transaction-search">Search</Label>
+          <Input
+            id="transaction-search"
+            type="search"
+            placeholder="Description, e.g. coffee"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
+        </div>
         <div className="grid gap-2 min-w-0">
           <Label>Account</Label>
           <Combobox

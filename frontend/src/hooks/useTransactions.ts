@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   getTransactions,
@@ -38,6 +38,17 @@ export function useTransactions() {
   const [accountId, setAccountId] = useState<string>('');
   const [categoryId, setCategoryId] = useState<string>('');
   const [page, setPage] = useState(1);
+
+  const [search, setSearchText] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(t);
+  }, [search]);
+  const setSearch = (v: string) => {
+    setSearchText(v);
+    setPage(1);
+  };
   const setSortOrder = (
     next: 'asc' | 'desc' | ((prev: 'asc' | 'desc') => 'asc' | 'desc'),
   ) => {
@@ -59,6 +70,7 @@ export function useTransactions() {
   const { data, isLoading } = useQuery({
     queryKey: [
       'transactions',
+      debouncedSearch,
       accountId,
       categoryId,
       fromDate,
@@ -69,6 +81,7 @@ export function useTransactions() {
     ],
     queryFn: () =>
       getTransactions({
+        search: debouncedSearch || undefined,
         accountId: accountId || undefined,
         categoryId: categoryId || undefined,
         fromDate: fromDate || undefined,
@@ -79,12 +92,13 @@ export function useTransactions() {
       }),
   });
 
-  const handleLimitChange = (next: 25 | 50 | 100) => {
+  const handleLimitChange = (next: 25 | 50 | 100 | 250) => {
     setTransactionsPerPage(next);
     setPage(1);
   };
 
   const total = data?.total ?? 0;
+  const sum = data?.sum ?? '0.00';
   const items = data?.items ?? [];
   const totalPages = Math.ceil(total / limit);
 
@@ -106,6 +120,9 @@ export function useTransactions() {
     isLoading,
     items,
     total,
+    sum,
     totalPages,
+    search,
+    setSearch,
   };
 }
