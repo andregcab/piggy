@@ -1,5 +1,9 @@
 import { api } from '@/api/client';
-import type { MonthlySummary, TrendsResponse } from '@/types';
+import type {
+  MonthlySummary,
+  SubscriptionsResponse,
+  TrendsResponse,
+} from '@/types';
 
 export async function getMonthlySummary(
   year?: number,
@@ -18,5 +22,15 @@ export async function getTrends(
 ): Promise<TrendsResponse> {
   return api(
     `/analytics/trends?year=${year}&month=${month}&months=${months}`,
+  );
+}
+
+/** Recurring charges around a month (see the API for how they're detected). */
+export async function getSubscriptions(
+  year: number,
+  month: number,
+): Promise<SubscriptionsResponse> {
+  return api<SubscriptionsResponse>(
+    `/analytics/subscriptions?year=${year}&month=${month}`,
   );
 }

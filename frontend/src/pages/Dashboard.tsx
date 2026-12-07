@@ -13,6 +13,7 @@ import { SummaryCard } from '@/components/dashboard/SummaryCard';
 import { IncomeEditDialog } from '@/components/dashboard/IncomeEditDialog';
 import { ExpectedFixedCard } from '@/components/dashboard/ExpectedFixedCard';
 import { SpendingChartCard } from '@/components/dashboard/SpendingChartCard';
+import { SubscriptionsCard } from '@/components/dashboard/SubscriptionsCard';
 import { getInitialMonth } from '@/lib/dashboard-month';
 import { freshnessLine } from '@/lib/dashboard-insights';
 
@@ -179,6 +180,8 @@ export function Dashboard() {
         variableCategories={variableCategories}
         variableTotal={variableTotal}
       />
+
+      <SubscriptionsCard year={year} month={effectiveMonth} />
 
       {data && isViewingCurrentMonth && hasNoTransactions && (
         <Card className="mt-6 border-primary/20 bg-primary/5">

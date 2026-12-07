@@ -130,3 +130,19 @@ export type ImportJob = {
   } | null;
   account: { id: string; name: string };
 };
+
+/** A recurring charge from GET /analytics/subscriptions. */
+export type SubscriptionItem = {
+  name: string;
+  categoryName: string | null;
+  thisMonth: number;
+  previousMonth: number;
+  lastCharged: string;
+  isNew: boolean;
+  priceChanged: boolean;
+};
+
+export type SubscriptionsResponse = {
+  items: SubscriptionItem[];
+  totalThisMonth: number;
+};

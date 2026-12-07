@@ -39,8 +39,8 @@ test-first; each line links to the commit(s) once done. Status: `[ ]` todo, `[x]
 - [x] Rules list on the Categories page (view / delete)
 
 ## 6. Subscriptions
-- [ ] Detect recurring charges (merchant seen in recent months at a steady amount)
-- [ ] Dashboard card: monthly total, new this month, price changes
+- [x] Detect recurring charges (merchant seen in recent months at a steady amount)
+- [x] Dashboard card: monthly total, new this month, price changes
 
 ## 7. Polish
 - [ ] Accessible labels on icon-only buttons
