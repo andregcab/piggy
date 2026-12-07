@@ -93,9 +93,32 @@ export type TransactionsResponse = {
 };
 
 /** Import result from CSV import */
+export type ImportRowSummary = {
+  id: string;
+  date: string;
+  description: string;
+  amount: string;
+};
+
 export type ImportResult = {
   jobId: string;
   imported: number;
   skipped: number;
   errors: number;
+  /** New rows that may be the same purchase as a row typed in by hand. */
+  possibleDuplicates: { imported: ImportRowSummary; existing: ImportRowSummary }[];
+};
+
+export type ImportJob = {
+  id: string;
+  filename: string;
+  status: string;
+  createdAt: string;
+  summary: {
+    imported?: number;
+    skipped?: number;
+    total?: number;
+    possibleDuplicates?: number;
+  } | null;
+  account: { id: string; name: string };
 };

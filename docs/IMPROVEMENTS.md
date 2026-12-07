@@ -4,12 +4,12 @@ Work list from the December 2026 live review, scoped to small and medium items. 
 test-first; each line links to the commit(s) once done. Status: `[ ]` todo, `[x]` done.
 
 ## 1. Safe import
-- [ ] Decode HTML entities in descriptions at import (`&amp;` → `&`); clean existing rows
-- [ ] Parse dates explicitly as UTC calendar days; prefer Chase's Post Date explicitly
-- [ ] Overlap-safe dedupe: fingerprint = account, post date, description, amount, nth occurrence that day;
+- [x] Decode HTML entities in descriptions at import (`&amp;` → `&`); clean existing rows
+- [x] Parse dates explicitly as UTC calendar days; prefer Chase's Post Date explicitly
+- [x] Overlap-safe dedupe: fingerprint = account, post date, description, amount, nth occurrence that day;
       backfill fingerprints for existing imported rows
-- [ ] Import result reports imported / skipped / possible duplicates of hand-entered rows
-- [ ] Import page: lasting result summary, import history, accurate help text
+- [x] Import result reports imported / skipped / possible duplicates of hand-entered rows
+- [x] Import page: lasting result summary, import history, accurate help text
 
 ## 2. Month review (Transactions)
 - [ ] "To date" includes the whole last day
