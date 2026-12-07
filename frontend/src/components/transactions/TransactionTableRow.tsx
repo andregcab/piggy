@@ -12,7 +12,7 @@ import {
 import { Check, Pencil, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import {
+import { categoryUpdateBody,
   formatAmount,
   formatDateToMMDDYY,
   formatTransactionAmount,
@@ -293,9 +293,23 @@ export function TransactionTableRow({
             triggerClassName="h-8 w-[160px] -ml-2 pl-2"
           />
         ) : (
-          <span className="text-muted-foreground">
-            {transaction.category?.name ?? '—'}
-          </span>
+          <Combobox
+            options={categories.map((c) => ({
+              value: c.id,
+              label: c.name,
+            }))}
+            value={transaction.category?.id ?? null}
+            onValueChange={(v) => {
+              const body = categoryUpdateBody(transaction.category?.id, v);
+              if (body) updateMutation.mutate({ id: transaction.id, body });
+            }}
+            placeholder="—"
+            searchPlaceholder="Type to search..."
+            allowEmpty
+            emptyOption={{ value: null, label: '—' }}
+            ariaLabel={`Category for ${transaction.description}`}
+            triggerClassName="h-8 w-[160px] -ml-2 pl-2 border-transparent bg-transparent shadow-none text-muted-foreground hover:border-input"
+          />
         )}
       </TableCell>
       <TableCell className="w-[120px] min-w-[100px] max-w-[120px]">

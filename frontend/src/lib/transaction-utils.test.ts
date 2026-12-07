@@ -5,6 +5,7 @@ import {
   formatSignedCurrency,
   formatTransactionAmount,
   getMyShareDisplay,
+  categoryUpdateBody,
 } from './transaction-utils';
 
 describe('formatAmount', () => {
@@ -83,5 +84,18 @@ describe('getMyShareDisplay', () => {
     const result = getMyShareDisplay({ amount: '-80', myShare: '40' });
     expect(result.myShareVal).toBe(40);
     expect(result.isHalfSplit).toBe(true);
+  });
+});
+
+describe('categoryUpdateBody', () => {
+  it('returns the change to send when the category differs', () => {
+    expect(categoryUpdateBody('a', 'b')).toEqual({ categoryId: 'b' });
+    expect(categoryUpdateBody(undefined, 'b')).toEqual({ categoryId: 'b' });
+    expect(categoryUpdateBody('a', null)).toEqual({ categoryId: null });
+  });
+
+  it('returns null when nothing changed', () => {
+    expect(categoryUpdateBody('a', 'a')).toBeNull();
+    expect(categoryUpdateBody(undefined, null)).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/tooltip';
 import { Pencil, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import {
+import { categoryUpdateBody,
   formatAmount,
   formatTransactionAmount,
   formatTransactionDateDisplay,
@@ -334,12 +334,26 @@ export function TransactionCard({
               Split
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">
-              Category:{' '}
-            </span>
-            {transaction.category?.name ?? '—'}
-          </p>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">Category:</span>
+            <Combobox
+            options={categories.map((c) => ({
+              value: c.id,
+              label: c.name,
+            }))}
+            value={transaction.category?.id ?? null}
+            onValueChange={(v) => {
+              const body = categoryUpdateBody(transaction.category?.id, v);
+              if (body) updateMutation.mutate({ id: transaction.id, body });
+            }}
+            placeholder="—"
+            searchPlaceholder="Type to search..."
+            allowEmpty
+            emptyOption={{ value: null, label: '—' }}
+            ariaLabel={`Category for ${transaction.description}`}
+            triggerClassName="h-7 w-[180px] text-xs"
+          />
+          </div>
           {transaction.notes && (
             <Tooltip>
               <TooltipTrigger asChild>
