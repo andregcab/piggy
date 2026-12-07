@@ -8,6 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Combobox } from '@/components/ui/combobox';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Button } from '@/components/ui/button';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { monthLabel, monthOfRange, shiftMonth } from '@/lib/month-range';
 
 type Account = { id: string; name: string };
 type Category = { id: string; name: string };
@@ -25,6 +28,7 @@ type TransactionFiltersCardProps = {
   onFromDateChange: (v: string) => void;
   toDate: string;
   onToDateChange: (v: string) => void;
+  onMonthChange: (year: number, month: number) => void;
 };
 
 export function TransactionFiltersCard({
@@ -40,13 +44,56 @@ export function TransactionFiltersCard({
   onFromDateChange,
   toDate,
   onToDateChange,
+  onMonthChange,
 }: TransactionFiltersCardProps) {
+  const now = new Date();
+  const thisMonth = { year: now.getFullYear(), month: now.getMonth() + 1 };
+  const selected = monthOfRange(fromDate, toDate);
+  // Arrows step from the selected month, or from the month the custom range starts in.
+  const base =
+    selected ??
+    (/^\d{4}-\d{2}/.test(fromDate)
+      ? { year: +fromDate.slice(0, 4), month: +fromDate.slice(5, 7) }
+      : thisMonth);
+  const step = (delta: number) => {
+    const next = shiftMonth(base.year, base.month, delta);
+    onMonthChange(next.year, next.month);
+  };
+
   return (
     <Card className="mt-4">
       <CardHeader>
         <CardTitle>Filters</CardTitle>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-4">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Previous month"
+            onClick={() => step(-1)}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <span className="min-w-[9.5rem] text-center font-medium" aria-live="polite">
+            {selected ? monthLabel(selected.year, selected.month) : 'Custom dates'}
+          </span>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Next month"
+            onClick={() => step(1)}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onMonthChange(thisMonth.year, thisMonth.month)}
+          >
+            This month
+          </Button>
+        </div>
         <div className="grid gap-2 min-w-0 sm:col-span-2 lg:col-span-4">
           <Label htmlFor="transaction-search">Search</Label>
           <Input

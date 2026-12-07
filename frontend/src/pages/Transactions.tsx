@@ -49,6 +49,7 @@ export function Transactions() {
     setFromDate,
     toDate,
     setToDate,
+    setMonth,
     page,
     setPage,
     limit,
@@ -95,6 +96,7 @@ export function Transactions() {
         onFromDateChange={setFromDate}
         toDate={toDate}
         onToDateChange={setToDate}
+        onMonthChange={setMonth}
       />
 
       <Card className="mt-4">

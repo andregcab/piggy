@@ -66,6 +66,11 @@ export function useTransactions() {
     setTransactionsDateRange(fromDate, v);
     setPage(1);
   };
+  const setMonth = (year: number, month: number) => {
+    const { from, to } = getMonthRangeFor(year, month);
+    setTransactionsDateRange(from, to);
+    setPage(1);
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: [
@@ -111,6 +116,7 @@ export function useTransactions() {
     setFromDate,
     toDate,
     setToDate,
+    setMonth,
     page,
     setPage,
     limit,
