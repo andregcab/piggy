@@ -1,6 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  loadMerchantRules,
+  ruleCategory,
+} from '../merchant-rules/merchant-rules';
 import { CategoriesService } from '../categories/categories.service';
 import { fingerprintRows, parseBankCsv, ParsedRow } from './bank-csv.parser';
 import {
@@ -105,6 +109,7 @@ export class ImportsService {
       }),
     );
     const { categoryByName } = matchInput;
+    const merchantRules = await loadMerchantRules(this.prisma, userId);
 
     const uncategorizedId =
       categoryByName.get('uncategorized') ??
@@ -136,14 +141,18 @@ export class ImportsService {
           continue;
         }
 
-        let categoryId: string | null = null;
+        // A merchant rule the user set beats keywords and the bank's category.
+        let categoryId: string | null =
+          ruleCategory(merchantRules, row.description) ?? null;
         const bankDetail = row.category
           ? matchCategoryDetailed(row.category, matchInput)
           : null;
         const descDetail = matchCategoryDetailed(row.description, matchInput);
 
         // Prefer description keyword matches over the bank column (merchant keywords vs broad bank labels).
-        if (descDetail.via === 'keyword' && descDetail.categoryId) {
+        if (categoryId) {
+          // set by a merchant rule
+        } else if (descDetail.via === 'keyword' && descDetail.categoryId) {
           categoryId = descDetail.categoryId;
         } else if (row.category && bankDetail?.categoryId) {
           categoryId = bankDetail.categoryId;

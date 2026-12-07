@@ -23,6 +23,7 @@ model User {
   additionalIncomes       AdditionalIncome[]
   categoryBudgets         CategoryBudget[]
   expectedFixedExpenses   ExpectedFixedExpense[]
+  merchantRules           MerchantRule[]
 }
 
 model Revenue {
@@ -79,6 +80,7 @@ model Category {
   transactions           Transaction[]
   categoryBudgets        CategoryBudget[]
   expectedFixedExpenses  ExpectedFixedExpense[]
+  merchantRules          MerchantRule[]
 }
 
 model CategoryBudget {
@@ -146,4 +148,19 @@ model ImportJob {
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+/// "Always file this merchant under this category." Applied on import and re-apply before keywords.
+model MerchantRule {
+  id         String   @id @default(cuid())
+  userId     String
+  /// merchantKey() of the description the rule was made from, e.g. "beanery store"
+  merchant   String
+  categoryId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, merchant])
 }

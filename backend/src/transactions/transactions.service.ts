@@ -10,6 +10,10 @@ import {
 } from '../imports/category-matcher';
 import { decimalToString } from '../prisma/decimal-utils';
 import { assertOwnCategory } from '../prisma/prisma-helpers';
+import {
+  loadMerchantRules,
+  ruleCategory,
+} from '../merchant-rules/merchant-rules';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
@@ -236,9 +240,12 @@ export class TransactionsService {
       select: { id: true, description: true },
     });
 
+    const merchantRules = await loadMerchantRules(this.prisma, userId);
     let updated = 0;
     for (const tx of transactions) {
-      const { categoryId } = matchCategoryDetailed(tx.description, matchInput);
+      const categoryId =
+        ruleCategory(merchantRules, tx.description) ??
+        matchCategoryDetailed(tx.description, matchInput).categoryId;
       if (!categoryId) continue;
       await this.prisma.transaction.update({
         where: { id: tx.id },
