@@ -42,4 +42,17 @@ a,b`;
     const rows = parseBankCsv(csv);
     expect(rows[0].amount).toBe('1234.56');
   });
+
+  it('decodes HTML entities that bank exports put in descriptions', () => {
+    const csv = `Date,Description,Amount
+2024-01-01,A&amp;B HARDWARE STORE,-10.00
+2024-01-02,CORNER CAFE &AMP; GRILL,-5.00
+2024-01-03,&quot;QUOTED&quot; &lt;SHOP&gt; O&#39;NEILL,-1.00`;
+    const rows = parseBankCsv(csv);
+    expect(rows.map((r) => r.description)).toEqual([
+      'A&B HARDWARE STORE',
+      'CORNER CAFE & GRILL',
+      '"QUOTED" <SHOP> O\'NEILL',
+    ]);
+  });
 });

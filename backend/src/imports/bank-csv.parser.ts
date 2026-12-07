@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { parse } from 'csv-parse/sync';
+import { decodeHtmlEntities } from './html-entities';
 
 export interface ParsedRow {
   date: Date;
@@ -86,7 +87,8 @@ export function parseBankCsv(csvContent: string): ParsedRow[] {
   const result: ParsedRow[] = [];
   for (const row of rows) {
     const dateStr = row[dateCol];
-    const description = (row[descCol] ?? '').trim() || 'Unknown';
+    const description =
+      decodeHtmlEntities((row[descCol] ?? '').trim()) || 'Unknown';
     const amountStr = row[amountCol];
     if (!dateStr || amountStr === undefined || amountStr === '') continue;
     try {
