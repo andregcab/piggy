@@ -7,6 +7,7 @@ import {
 import { getCategories } from '@/api/categories';
 
 export type ChartCategory = {
+  previousTotal: number;
   id: string;
   name: string;
   total: number;
@@ -57,6 +58,7 @@ export function useDashboardData(
       id: c.id,
       name: c.name,
       total: c.total,
+      previousTotal: c.previousTotal ?? 0,
       budget: c.budget,
       isFixed: c.isFixed,
       over: c.budget > 0 && c.total > c.budget,

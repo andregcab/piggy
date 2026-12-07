@@ -50,10 +50,16 @@ export type MonthlySummary = {
   totalSpend: number;
   totalRevenue: number;
   savings: number;
+  /** Non-omitted rows this month with no category or Uncategorized. */
+  uncategorizedCount: number;
+  /** Date (YYYY-MM-DD) of the most recent transaction, or null without any. */
+  dataThrough: string | null;
   byCategory: {
     id: string;
     name: string;
     total: number;
+    /** Same category's spending last month. */
+    previousTotal: number;
     budget: number;
     isFixed: boolean;
   }[];
