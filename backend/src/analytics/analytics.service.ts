@@ -7,6 +7,11 @@ export type TrendsPointDto = {
   savings: number;
 };
 
+import {
+  detectSubscriptions,
+  SUBSCRIPTION_WINDOW_MONTHS,
+} from './subscriptions';
+
 @Injectable()
 export class AnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -235,5 +240,37 @@ export class AnalyticsService {
       });
     }
     return points;
+  }
+
+  /** Recurring charges around (year, month); see detectSubscriptions. */
+  async getSubscriptions(userId: string, year: number, month: number) {
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        userId,
+        date: {
+          gte: new Date(Date.UTC(year, month - SUBSCRIPTION_WINDOW_MONTHS, 1)),
+          lt: new Date(Date.UTC(year, month, 1)),
+        },
+        amount: { lt: 0 },
+        isExcluded: false,
+      },
+      select: {
+        date: true,
+        description: true,
+        amount: true,
+        myShare: true,
+        category: { select: { name: true } },
+      },
+    });
+    return detectSubscriptions(
+      rows.map((r) => ({
+        date: r.date,
+        description: r.description,
+        amount: Math.abs(Number(r.myShare ?? r.amount)),
+        categoryName: r.category?.name ?? null,
+      })),
+      year,
+      month,
+    );
   }
 }

@@ -23,6 +23,19 @@ export class AnalyticsController {
     return await this.analyticsService.getMonthlySummary(user.id, y, m);
   }
 
+  @Get('subscriptions')
+  subscriptions(
+    @CurrentUser() user: UserPayload,
+    @Query() query: GetMonthlyQueryDto,
+  ) {
+    const now = new Date();
+    return this.analyticsService.getSubscriptions(
+      user.id,
+      query.year ?? now.getFullYear(),
+      query.month ?? now.getMonth() + 1,
+    );
+  }
+
   @Get('trends')
   async trends(
     @CurrentUser() user: UserPayload,
