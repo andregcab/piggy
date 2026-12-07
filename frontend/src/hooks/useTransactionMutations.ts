@@ -72,8 +72,15 @@ export function useTransactionMutations() {
   });
 
   const deleteMonthMutation = useMutation({
-    mutationFn: ({ from, to }: { from: string; to: string }) =>
-      deleteTransactionsByDateRange(from, to),
+    mutationFn: ({
+      from,
+      to,
+      accountId,
+    }: {
+      from: string;
+      to: string;
+      accountId?: string;
+    }) => deleteTransactionsByDateRange(from, to, accountId),
     onSuccess: invalidate,
     onError: (err) => {
       toast.error(

@@ -79,17 +79,11 @@ export async function createTransaction(body: {
 export async function deleteTransactionsByDateRange(
   fromDate: string,
   toDate: string,
+  accountId?: string,
 ) {
-  return api<{ deleted: number }>(
-    `/transactions?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`,
-    { method: 'DELETE' },
-  );
-}
-
-/** Returns the current month's date range in YYYY-MM-DD format */
-export function getMonthRange(): { from: string; to: string } {
-  const now = new Date();
-  return getMonthRangeFor(now.getFullYear(), now.getMonth() + 1);
+  const sp = new URLSearchParams({ fromDate, toDate });
+  if (accountId) sp.set('accountId', accountId);
+  return api<{ deleted: number }>(`/transactions?${sp}`, { method: 'DELETE' });
 }
 
 /** Returns a given month's date range in YYYY-MM-DD format */

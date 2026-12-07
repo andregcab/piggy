@@ -141,13 +141,6 @@ export function Transactions() {
                 <Plus className="mr-1 h-4 w-4" />
                 Add
               </Button>
-              <Button
-                variant="destructiveOutline"
-                size="sm"
-                onClick={() => setDeleteMonthOpen(true)}
-              >
-                Delete All
-              </Button>
               <Label
                 htmlFor="limit"
                 className="text-sm text-muted-foreground whitespace-nowrap"
@@ -171,6 +164,15 @@ export function Transactions() {
                   <SelectItem value="250">250</SelectItem>
                 </SelectContent>
               </Select>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                onClick={() => setDeleteMonthOpen(true)}
+                title="Delete every transaction in the dates shown"
+              >
+                Delete these dates…
+              </Button>
             </div>
           </div>
         </CardHeader>
@@ -344,6 +346,10 @@ export function Transactions() {
         open={deleteMonthOpen}
         onOpenChange={setDeleteMonthOpen}
         deleteMonthMutation={deleteMonthMutation}
+        fromDate={fromDate}
+        toDate={toDate}
+        accountId={accountId}
+        accountName={accounts.find((a) => a.id === accountId)?.name ?? null}
       />
     </div>
   );
