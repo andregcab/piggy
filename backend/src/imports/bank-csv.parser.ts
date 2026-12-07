@@ -13,9 +13,6 @@ export interface ParsedRow {
 
 // Column aliases for common bank CSV export formats
 const HEADER_ALIASES: Record<string, string> = {
-  date: 'date',
-  'post date': 'date',
-  'transaction date': 'date',
   description: 'description',
   details: 'description',
   transaction: 'description',
@@ -40,12 +37,24 @@ function parseAmount(value: string): string {
   return num.toFixed(2);
 }
 
+/**
+ * Date columns in order of preference. Chase exports both Transaction Date and Post Date; piggy
+ * stores the Post Date, so it wins regardless of column order.
+ */
+const DATE_COLUMNS = ['post date', 'posting date', 'date', 'transaction date'];
+
+/** Parse a bank date as that calendar day at UTC midnight, independent of the server's timezone. */
 function parseDate(value: string): Date {
-  const d = new Date(value.trim());
+  const v = value.trim();
+  const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);
+  if (us) return new Date(Date.UTC(+us[3], +us[1] - 1, +us[2]));
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+  if (iso) return new Date(Date.UTC(+iso[1], +iso[2] - 1, +iso[3]));
+  const d = new Date(v);
   if (Number.isNaN(d.getTime())) {
     throw new Error(`Invalid date: ${value}`);
   }
-  return d;
+  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
 }
 
 /**
@@ -70,7 +79,9 @@ export function parseBankCsv(csvContent: string): ParsedRow[] {
     colMap[norm] = h;
   });
 
-  const dateCol = colMap.date ?? colMap['post date'];
+  const dateCol = DATE_COLUMNS.map((name) =>
+    rawHeaders.find((h) => h.trim().toLowerCase() === name),
+  ).find(Boolean);
   const descCol = colMap.description ?? colMap.details ?? colMap.transaction;
   const amountCol = colMap.amount;
 
