@@ -62,7 +62,7 @@ rollback() {
   for s in "${SERVICES[@]}"; do
     docker image tag "${IMAGE[$s]%:*}:rollback" "${IMAGE[$s]}"
   done
-  compose up -d --no-build "${SERVICES[@]}"
+  compose up -d --no-build --no-deps "${SERVICES[@]}"
   echo "    Rolled back the code and containers. Database migrations were not reversed."
   echo "    To restore the data itself: compose exec -T piggy-db pg_restore -U piggy -d piggy --clean --if-exists < $BACKUP"
   exit 1
@@ -78,7 +78,7 @@ log "Applying database migrations"
 compose run --rm --no-deps piggy-api npx prisma migrate deploy || rollback
 
 log "Restarting"
-compose up -d --no-build "${SERVICES[@]}" || rollback
+compose up -d --no-build --no-deps "${SERVICES[@]}" || rollback
 
 log "Waiting for $HEALTH_URL"
 for _ in $(seq 1 30); do
