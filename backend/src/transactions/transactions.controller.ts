@@ -31,6 +31,7 @@ export class TransactionsController {
   @Get()
   findAll(
     @CurrentUser() user: UserPayload,
+    @Query('search') search?: string,
     @Query('accountId') accountId?: string,
     @Query('categoryId') categoryId?: string,
     @Query('fromDate') fromDate?: string,
@@ -42,6 +43,7 @@ export class TransactionsController {
     @Query('sortOrder') sortOrder?: 'asc' | 'desc',
   ) {
     return this.transactionsService.findAll(user.id, {
+      search,
       accountId,
       categoryId,
       fromDate,

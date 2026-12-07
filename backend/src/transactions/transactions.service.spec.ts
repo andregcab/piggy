@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
-import { TransactionsService } from './transactions.service';
+import { dateRangeFilter, TransactionsService } from './transactions.service';
 
 describe('TransactionsService', () => {
   let service: TransactionsService;
@@ -11,6 +11,9 @@ describe('TransactionsService', () => {
       findFirst: jest.fn(),
       count: jest.fn(),
       update: jest.fn(),
+      aggregate: jest
+        .fn()
+        .mockResolvedValue({ _sum: { amount: null, myShare: null } }),
     },
   };
 
@@ -51,7 +54,8 @@ describe('TransactionsService', () => {
         where: {
           userId: 'user-1',
           accountId: 'acc-1',
-          date: { gte: new Date('2024-01-01'), lte: new Date('2024-01-31') },
+          // A date-only "to" covers that whole day.
+          date: { gte: new Date('2024-01-01'), lt: new Date('2024-02-01') },
         },
       }),
     );
@@ -62,5 +66,24 @@ describe('TransactionsService', () => {
     await expect(
       service.update('user-1', 'tx-1', { notes: 'test' }),
     ).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('dateRangeFilter', () => {
+  it('treats a date-only "to" as the end of that day (UTC)', () => {
+    expect(dateRangeFilter('2026-11-01', '2026-11-30')).toEqual({
+      gte: new Date('2026-11-01T00:00:00Z'),
+      lt: new Date('2026-12-01T00:00:00Z'),
+    });
+  });
+
+  it('keeps an exact timestamp "to" inclusive', () => {
+    expect(dateRangeFilter(undefined, '2026-11-30T23:59:59Z')).toEqual({
+      lte: new Date('2026-11-30T23:59:59Z'),
+    });
+  });
+
+  it('returns nothing without dates', () => {
+    expect(dateRangeFilter()).toBeUndefined();
   });
 });

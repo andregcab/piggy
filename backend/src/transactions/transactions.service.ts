@@ -14,7 +14,33 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
 
+/**
+ * Date filter for list/delete. A date-only "to" (YYYY-MM-DD) means through the end of that day, so
+ * rows stored after midnight (older imports sit at 04:00/05:00 UTC) are included.
+ */
+export function dateRangeFilter(
+  fromDate?: string,
+  toDate?: string,
+): Prisma.DateTimeFilter | undefined {
+  if (!fromDate && !toDate) return undefined;
+  const range: Prisma.DateTimeFilter = {};
+  if (fromDate) range.gte = new Date(fromDate);
+  if (toDate) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+      const next = new Date(toDate);
+      next.setUTCDate(next.getUTCDate() + 1);
+      range.lt = next;
+    } else {
+      range.lte = new Date(toDate);
+    }
+  }
+  return range;
+}
+
+export const MAX_PAGE_SIZE = 250;
+
 export interface TransactionFilters {
+  search?: string;
   accountId?: string;
   categoryId?: string;
   fromDate?: string;
@@ -34,11 +60,10 @@ export class TransactionsService {
     const where: Prisma.TransactionWhereInput = { userId };
     if (filters.accountId) where.accountId = filters.accountId;
     if (filters.categoryId) where.categoryId = filters.categoryId;
-    if (filters.fromDate || filters.toDate) {
-      where.date = {};
-      if (filters.fromDate) where.date.gte = new Date(filters.fromDate);
-      if (filters.toDate) where.date.lte = new Date(filters.toDate);
-    }
+    const date = dateRangeFilter(filters.fromDate, filters.toDate);
+    if (date) where.date = date;
+    const search = filters.search?.trim();
+    if (search) where.description = { contains: search, mode: 'insensitive' };
     if (filters.minAmount != null || filters.maxAmount != null) {
       where.amount = {};
       if (filters.minAmount != null)
@@ -48,11 +73,13 @@ export class TransactionsService {
     }
 
     const page = Math.max(1, filters.page ?? 1);
-    const limit = Math.min(100, Math.max(1, filters.limit ?? 20));
+    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, filters.limit ?? 20));
     const skip = (page - 1) * limit;
 
     const dateOrder = filters.sortOrder ?? 'desc';
-    const [items, total] = await Promise.all([
+    // Total of the filtered rows as shown: my share when split, omitted rows left out.
+    const counted = { ...where, isExcluded: false };
+    const [items, total, plain, split] = await Promise.all([
       this.prisma.transaction.findMany({
         where,
         include: { category: { select: { id: true, name: true } } },
@@ -61,7 +88,18 @@ export class TransactionsService {
         take: limit,
       }),
       this.prisma.transaction.count({ where }),
+      this.prisma.transaction.aggregate({
+        where: { ...counted, myShare: null },
+        _sum: { amount: true },
+      }),
+      this.prisma.transaction.aggregate({
+        where: { ...counted, myShare: { not: null } },
+        _sum: { myShare: true },
+      }),
     ]);
+    const sum = new Prisma.Decimal(plain._sum.amount ?? 0)
+      .plus(split._sum.myShare ?? 0)
+      .toFixed(2);
 
     return {
       items: items.map((t) => {
@@ -74,6 +112,7 @@ export class TransactionsService {
       total,
       page,
       limit,
+      sum,
     };
   }
 
@@ -145,10 +184,7 @@ export class TransactionsService {
     const result = await this.prisma.transaction.deleteMany({
       where: {
         userId,
-        date: {
-          gte: new Date(fromDate),
-          lte: new Date(toDate),
-        },
+        date: dateRangeFilter(fromDate, toDate),
       },
     });
     return { deleted: result.count };
