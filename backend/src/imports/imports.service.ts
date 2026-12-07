@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CategoriesService } from '../categories/categories.service';
 import { fingerprintRows, parseBankCsv, ParsedRow } from './bank-csv.parser';
 import {
+  buildCategoryMatchInput,
   matchCategoryDetailed,
   type CategoryMatchInput,
 } from './category-matcher';
@@ -94,30 +95,16 @@ export class ImportsService {
     const inserted: RowSummary[] = [];
     let possibleDuplicates: PossibleDuplicate[] = [];
 
-    const categoryByName = new Map<string, string>();
-    const categoriesWithKeywords: { id: string; keywords: string[] }[] = [];
-    const loadCategories = async () => {
-      // Use only user categories so transactions get user IDs and match the dropdown
-      const list = await this.prisma.category.findMany({
+    // Use only user categories so transactions get user IDs and match the dropdown.
+    // Same matcher input as re-apply: names and keywords, whole-word matching.
+    const matchInput: CategoryMatchInput = buildCategoryMatchInput(
+      await this.prisma.category.findMany({
         where: { userId, isActive: true },
         select: { id: true, name: true, keywords: true },
         orderBy: { name: 'asc' },
-      });
-      list.forEach((c) => categoryByName.set(c.name.toLowerCase(), c.id));
-      list.forEach((c) => {
-        const explicit = c.keywords?.filter((k) => k?.trim()) ?? [];
-        const effective = [
-          ...new Set(explicit.map((k) => k.toLowerCase().trim())),
-        ].filter(Boolean);
-        categoriesWithKeywords.push({ id: c.id, keywords: effective });
-      });
-    };
-    await loadCategories();
-
-    const matchInput: CategoryMatchInput = {
-      categoryByName,
-      categoriesWithKeywords,
-    };
+      }),
+    );
+    const { categoryByName } = matchInput;
 
     const uncategorizedId =
       categoryByName.get('uncategorized') ??
