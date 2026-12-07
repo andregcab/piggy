@@ -1,4 +1,5 @@
 import type { TransactionRow } from '@/types';
+import { displayMerchant } from '@/lib/merchant-name';
 import type { Category } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -253,7 +254,7 @@ export function TransactionCard({
               className="font-medium truncate"
               title={transaction.description}
             >
-              {transaction.description}
+              {displayMerchant(transaction.description)}
             </p>
             <p className="text-sm text-muted-foreground">
               {formatTransactionDateDisplay(transaction.date)}

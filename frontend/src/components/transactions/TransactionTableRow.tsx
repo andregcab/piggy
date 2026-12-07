@@ -1,4 +1,5 @@
 import type { TransactionRow } from '@/types';
+import { displayMerchant } from '@/lib/merchant-name';
 import type { Category } from '@/types';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -175,7 +176,7 @@ export function TransactionTableRow({
             title={editDescription}
           />
         ) : (
-          transaction.description
+          displayMerchant(transaction.description)
         )}
       </TableCell>
       <TableCell className="min-w-[8.5rem] w-[8.5rem] shrink-0 text-right font-mono align-middle whitespace-nowrap">
