@@ -28,10 +28,11 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 const monthIndex = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
 
 /**
- * Recurring charges in the window ending at (year, month). A merchant counts when it was charged in
- * at least two of the months, never more than three times a month (rules out subway taps and
- * coffee), with monthly totals within 1.5× of each other. Anything filed under a category named
- * "Subscriptions" this month counts too, so a new one shows up from its first charge.
+ * Recurring charges in the window ending at (year, month). Anything filed under a category named
+ * "Subscriptions" in the window counts, so a new one shows up from its first charge and plans billed
+ * twice a month (two memberships) are covered. Otherwise a merchant counts only on a strict pattern:
+ * charged in at least two of the months, at most once a month, each month within 10% of the
+ * others. Café visits, rides and pharmacy runs vary too much or come too often.
  */
 export function detectSubscriptions(
   rows: ChargeRow[],
@@ -59,12 +60,10 @@ export function detectSubscriptions(
     const totals = [...perMonth.values()].map((m) => m.total);
     const steady =
       perMonth.size >= 2 &&
-      [...perMonth.values()].every((m) => m.count <= 3) &&
-      Math.max(...totals) <= 1.5 * Math.min(...totals);
+      [...perMonth.values()].every((m) => m.count === 1) &&
+      Math.max(...totals) <= 1.1 * Math.min(...totals);
     const filedAsSubscription = charges.some(
-      (c) =>
-        monthIndex(c.date) === current &&
-        c.categoryName?.toLowerCase() === 'subscriptions',
+      (c) => c.categoryName?.toLowerCase() === 'subscriptions',
     );
     if (!steady && !filedAsSubscription) continue;
 

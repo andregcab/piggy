@@ -72,15 +72,24 @@ describe('subscriptions (e2e)', () => {
     await add('2026-09-12', 'STREAMTUNES', 11.99);
     await add('2026-10-12', 'STREAMTUNES', 11.99);
     await add('2026-11-12', 'STREAMTUNES', 12.99);
+    // Two memberships a month: only counts because it's filed under Subscriptions.
     for (const m of ['10', '11']) {
-      await add(`2026-${m}-02`, 'FANCLUB* Membership', 6);
-      await add(`2026-${m}-05`, 'FANCLUB* Membership', 2.5);
+      const sub = { categoryId: cats['Subscriptions'] };
+      await add(`2026-${m}-02`, 'FANCLUB* Membership', 6, sub);
+      await add(`2026-${m}-05`, 'FANCLUB* Membership', 2.5, sub);
     }
     await add('2026-11-20', 'NEWAPP', 4.99, {
       categoryId: cats['Subscriptions'],
     });
 
-    // Not subscriptions: too frequent, a one-off, an omitted charge, a weekly shop.
+    // Not subscriptions: too frequent, a one-off, an omitted charge, a weekly shop,
+    // a café visited once a month for different amounts, rides twice a month.
+    await add('2026-10-14', 'SQ *NORTHSIDE COFFEE', 18.2);
+    await add('2026-11-01', 'SQ *NORTHSIDE COFFEE', 26.5);
+    for (const m of ['10', '11']) {
+      await add(`2026-${m}-09`, 'CABCO *RIDE', 14);
+      await add(`2026-${m}-21`, 'CABCO *RIDE', 9.5);
+    }
     for (const m of ['10', '11'])
       for (let d = 1; d <= 9; d++)
         await add(`2026-${m}-0${d}`, 'TRANSIT*CITY PAYGO', 3);
@@ -120,6 +129,18 @@ describe('subscriptions (e2e)', () => {
     });
     expect(byName['NEWAPP']).toMatchObject({ thisMonth: 4.99, isNew: true });
     expect(res.totalThisMonth).toBe(41.97);
+  });
+
+  it('lists a Subscriptions-category charge from last month as not charged yet', async () => {
+    await add('2026-10-13', 'GOOGLE *Wallpaper App', 3.99, {
+      categoryId: cats['Subscriptions'],
+    });
+    const res = (
+      await alice.get('/analytics/subscriptions?year=2026&month=11').expect(200)
+    ).body as Subscriptions;
+    expect(res.items).toMatchObject([
+      { name: 'GOOGLE *Wallpaper App', thisMonth: 0, previousMonth: 3.99 },
+    ]);
   });
 
   it('lists a recurring charge that has not come in yet this month', async () => {
