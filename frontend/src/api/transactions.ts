@@ -1,4 +1,4 @@
-import { api } from '@/api/client';
+import { api, apiDownload } from '@/api/client';
 import type { TransactionRow, TransactionsResponse } from '@/types';
 
 export type TransactionSortOrder = 'asc' | 'desc';
@@ -100,4 +100,14 @@ export function getMonthRangeFor(
     from: `${year}-${m}-01`,
     to: `${year}-${m}-${String(lastDay).padStart(2, '0')}`,
   };
+}
+
+/** Download the filtered transactions (no paging) as a CSV file. */
+export async function downloadTransactionsCsv(
+  params: Omit<TransactionQuery, 'page' | 'limit' | 'sortOrder'>,
+): Promise<void> {
+  return apiDownload(
+    `/transactions/export?${transactionsQueryString(params)}`,
+    'transactions.csv',
+  );
 }

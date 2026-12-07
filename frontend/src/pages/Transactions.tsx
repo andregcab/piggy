@@ -28,7 +28,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Plus } from 'lucide-react';
+import { toast } from 'sonner';
+import { downloadTransactionsCsv } from '@/api/transactions';
+import { getMutationErrorMessage } from '@/lib/error-utils';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { TransactionFiltersCard } from '@/components/transactions/TransactionFiltersCard';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
@@ -140,6 +143,25 @@ export function Transactions() {
               >
                 <Plus className="mr-1 h-4 w-4" />
                 Add
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                title="Download the filtered transactions as a CSV file"
+                onClick={() =>
+                  downloadTransactionsCsv({
+                    search: search || undefined,
+                    accountId: accountId || undefined,
+                    categoryId: categoryId || undefined,
+                    fromDate: fromDate || undefined,
+                    toDate: toDate || undefined,
+                  }).catch((err) =>
+                    toast.error(getMutationErrorMessage(err, 'Export failed')),
+                  )
+                }
+              >
+                <Download className="mr-1 h-4 w-4" />
+                Export CSV
               </Button>
               <Label
                 htmlFor="limit"
