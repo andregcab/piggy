@@ -26,7 +26,10 @@ export async function createTestApp(): Promise<TestApp> {
   }).compile();
   const app = moduleRef.createNestApplication<TestApp>();
   configureApp(app);
-  await app.init();
+  // Listen on IPv4 loopback ourselves. Otherwise supertest listens on all interfaces at a random
+  // port and then requests 127.0.0.1:<port>, which reaches whatever other local process holds that
+  // port on 127.0.0.1 (seen as rare, random 404s on a busy machine).
+  await app.listen(0, '127.0.0.1');
   return app;
 }
 
