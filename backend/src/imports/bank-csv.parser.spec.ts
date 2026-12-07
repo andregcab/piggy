@@ -1,4 +1,4 @@
-import { parseBankCsv } from './bank-csv.parser';
+import { fingerprintRows, parseBankCsv } from './bank-csv.parser';
 
 describe('parseBankCsv', () => {
   it('parses CSV with Date, Description, Amount', () => {
@@ -54,5 +54,49 @@ a,b`;
       'CORNER CAFE & GRILL',
       '"QUOTED" <SHOP> O\'NEILL',
     ]);
+  });
+});
+
+describe('fingerprintRows', () => {
+  const day = (rows: string) =>
+    parseBankCsv(`Date,Description,Amount\n${rows}`);
+
+  it('numbers identical rows of a day so each gets its own fingerprint', () => {
+    const fps = fingerprintRows(
+      'acct',
+      day('11/09/2026,MTA,-3.00\n11/09/2026,MTA,-3.00\n11/09/2026,MTA,-3.00'),
+    );
+    expect(new Set(fps).size).toBe(3);
+    expect(fps.every((f) => f.startsWith('fp1-'))).toBe(true);
+  });
+
+  it('gives the same fingerprints for the same rows in any order or file', () => {
+    const a = fingerprintRows(
+      'acct',
+      day('11/09/2026,MTA,-3.00\n11/08/2026,COFFEE,-4.00'),
+    );
+    const b = fingerprintRows(
+      'acct',
+      day(
+        '11/08/2026,COFFEE,-4.00\n11/30/2026,NEW,-1.00\n11/09/2026,MTA,-3.00\n11/09/2026,MTA,-3.00',
+      ),
+    );
+    expect(b).toEqual(expect.arrayContaining(a));
+  });
+
+  it('differs by account, day, description and amount', () => {
+    const base = fingerprintRows('acct', day('11/09/2026,MTA,-3.00'))[0];
+    expect(fingerprintRows('other', day('11/09/2026,MTA,-3.00'))[0]).not.toBe(
+      base,
+    );
+    expect(fingerprintRows('acct', day('11/10/2026,MTA,-3.00'))[0]).not.toBe(
+      base,
+    );
+    expect(fingerprintRows('acct', day('11/09/2026,MTB,-3.00'))[0]).not.toBe(
+      base,
+    );
+    expect(fingerprintRows('acct', day('11/09/2026,MTA,-3.25'))[0]).not.toBe(
+      base,
+    );
   });
 });

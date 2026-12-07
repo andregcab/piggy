@@ -120,21 +120,43 @@ export function parseBankCsv(csvContent: string): ParsedRow[] {
   return result;
 }
 
-/** Input string for {@link externalId} (includes CSV row index so identical lines differ). */
-export function importFingerprint(
+/**
+ * Fingerprint input for one imported row: account, post date, description, amount, and which of
+ * the identical rows of that day this is (0, 1, 2…). Banks give no transaction ids and identical
+ * rows are real (several $3.00 subway taps a day), but they are interchangeable: a later export
+ * that overlaps an earlier one produces the same fingerprints for the rows already imported.
+ * The migration 20261207010000_import_fingerprints computes the same value for older rows.
+ */
+export function fingerprintInput(
   accountId: string,
   row: ParsedRow,
-  rowIndex: number,
+  occurrence: number,
 ): string {
-  return `${accountId}|${row.date.toISOString().slice(0, 10)}|${row.description}|${row.amount}|${rowIndex}`;
+  return `${accountId}|${row.date.toISOString().slice(0, 10)}|${row.description}|${row.amount}|${occurrence}`;
 }
 
-/** Deterministic id per CSV row (SHA-256 of {@link importFingerprint}). */
-export function externalId(
+/** Stored as Transaction.externalId; unique per account. */
+export function fingerprint(
   accountId: string,
   row: ParsedRow,
-  rowIndex: number,
+  occurrence: number,
 ): string {
-  const str = importFingerprint(accountId, row, rowIndex);
-  return `ext-${createHash('sha256').update(str, 'utf8').digest('hex')}`;
+  const digest = createHash('sha256')
+    .update(fingerprintInput(accountId, row, occurrence), 'utf8')
+    .digest('hex');
+  return `fp1-${digest}`;
+}
+
+/** Fingerprints for every row of a file, numbering identical rows of the same day in file order. */
+export function fingerprintRows(
+  accountId: string,
+  rows: ParsedRow[],
+): string[] {
+  const seen = new Map<string, number>();
+  return rows.map((row) => {
+    const key = `${row.date.toISOString().slice(0, 10)}|${row.description}|${row.amount}`;
+    const occurrence = seen.get(key) ?? 0;
+    seen.set(key, occurrence + 1);
+    return fingerprint(accountId, row, occurrence);
+  });
 }

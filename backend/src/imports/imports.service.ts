@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CategoriesService } from '../categories/categories.service';
-import { externalId, parseBankCsv, ParsedRow } from './bank-csv.parser';
+import { fingerprintRows, parseBankCsv, ParsedRow } from './bank-csv.parser';
 import {
   matchCategoryDetailed,
   type CategoryMatchInput,
@@ -95,10 +95,25 @@ export class ImportsService {
         .then((c) => c?.id ?? null)) ??
       null;
 
+    // Rows already in this account (from an earlier, overlapping export) have the same fingerprint.
+    const fingerprints = fingerprintRows(accountId, rows);
+    const alreadyImported = new Set(
+      (
+        await this.prisma.transaction.findMany({
+          where: { accountId, externalId: { in: fingerprints } },
+          select: { externalId: true },
+        })
+      ).map((t) => t.externalId),
+    );
+
     try {
       for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
         const row = rows[rowIndex];
-        const extId = externalId(accountId, row, rowIndex);
+        const extId = fingerprints[rowIndex];
+        if (alreadyImported.has(extId)) {
+          skipped++;
+          continue;
+        }
 
         let categoryId: string | null = null;
         const bankDetail = row.category
