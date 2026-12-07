@@ -1,5 +1,6 @@
 import type { TransactionRow } from '@/types';
 import { displayMerchant } from '@/lib/merchant-name';
+import { useMerchantRuleOffer } from '@/hooks/useMerchantRuleOffer';
 import type { Category } from '@/types';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -118,6 +119,7 @@ export function TransactionTableRow({
   onEditCancel,
   onEditStart,
 }: TransactionTableRowProps) {
+  const offerMerchantRule = useMerchantRuleOffer();
   const isEditing = editId === transaction.id;
   const { myShareVal, isHalfSplit } = getMyShareDisplay(transaction);
   const absAmt = Math.abs(parseFloat(transaction.amount));
@@ -308,7 +310,10 @@ export function TransactionTableRow({
             value={transaction.category?.id ?? null}
             onValueChange={(v) => {
               const body = categoryUpdateBody(transaction.category?.id, v);
-              if (body) updateMutation.mutate({ id: transaction.id, body });
+              if (!body) return;
+              updateMutation.mutate({ id: transaction.id, body });
+              const chosen = categories.find((c) => c.id === body.categoryId);
+              if (chosen) offerMerchantRule(transaction, chosen.id, chosen.name);
             }}
             placeholder="—"
             searchPlaceholder="Type to search..."

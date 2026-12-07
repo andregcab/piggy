@@ -32,11 +32,11 @@ test-first; each line links to the commit(s) once done. Status: `[ ]` todo, `[x]
 - [x] Deleting an account: shows the transaction count, type the name to confirm
 
 ## 5. Categories that stick
-- [ ] Keywords match whole words only (no more "fun" in FUND, "spa" in GLASSPANE)
-- [ ] A category's name counts as a keyword (as the Categories page already claims)
-- [ ] Merchant rules: "remember for this merchant" when changing a category, applied on import
-- [ ] "Apply to similar uncategorized transactions"
-- [ ] Rules list on the Categories page (view / delete)
+- [x] Keywords match whole words only (no more "fun" in FUND, "spa" in GLASSPANE)
+- [x] A category's name counts as a keyword (as the Categories page already claims)
+- [x] Merchant rules: "remember for this merchant" when changing a category, applied on import
+- [x] "Apply to similar uncategorized transactions"
+- [x] Rules list on the Categories page (view / delete)
 
 ## 6. Subscriptions
 - [ ] Detect recurring charges (merchant seen in recent months at a steady amount)
