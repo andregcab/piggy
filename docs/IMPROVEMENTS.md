@@ -43,9 +43,9 @@ test-first; each line links to the commit(s) once done. Status: `[ ]` todo, `[x]
 - [x] Dashboard card: monthly total, new this month, price changes
 
 ## 7. Polish
-- [ ] Accessible labels on icon-only buttons
-- [ ] Phone: collapsible filters, "Per page" overflow, chart labels, fixed-bills rows
-- [ ] CSV export of the filtered transactions
+- [x] Accessible labels on icon-only buttons: checked, already labelled (browser audit found no unlabeled buttons); the new category picker has its own label
+- [x] Phone: collapsible filters, "Per page" overflow, fixed-bills rows. The chart was fine: bars render once the animation finishes (verified by reading canvas pixels)
+- [x] CSV export of the filtered transactions
 
 ## Not in this round
 - Splits ledger with a partner (large)

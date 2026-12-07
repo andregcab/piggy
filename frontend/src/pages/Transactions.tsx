@@ -114,7 +114,7 @@ export function Transactions() {
               (your share, omitted rows left out)
             </p>
           </div>
-          <div className="flex flex-row items-center gap-3 flex-nowrap min-w-0 overflow-x-auto">
+          <div className="flex flex-row flex-wrap items-center gap-3 min-w-0">
             <Button
               variant="outline"
               size="sm"
@@ -135,7 +135,7 @@ export function Transactions() {
               )}
               Date
             </Button>
-            <div className="ml-auto flex items-center gap-3 shrink-0">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
               <Button
                 variant="default"
                 size="sm"

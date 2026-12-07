@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Combobox } from '@/components/ui/combobox';
 import { DatePicker } from '@/components/ui/date-picker';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { monthLabel, monthOfRange, shiftMonth } from '@/lib/month-range';
@@ -55,6 +56,10 @@ export function TransactionFiltersCard({
     (/^\d{4}-\d{2}/.test(fromDate)
       ? { year: +fromDate.slice(0, 4), month: +fromDate.slice(5, 7) }
       : thisMonth);
+  const [showMore, setShowMore] = useState(false);
+  const activeExtras =
+    Number(Boolean(accountId)) + Number(Boolean(categoryId)) + Number(!selected);
+
   const step = (delta: number) => {
     const next = shiftMonth(base.year, base.month, delta);
     onMonthChange(next.year, next.month);
@@ -104,53 +109,67 @@ export function TransactionFiltersCard({
             onChange={(e) => onSearchChange(e.target.value)}
           />
         </div>
-        <div className="grid gap-2 min-w-0">
-          <Label>Account</Label>
-          <Combobox
-            options={accounts.map((a) => ({
-              value: a.id,
-              label: a.name,
-            }))}
-            value={accountId || null}
-            onValueChange={(v) => onAccountChange(v ?? '')}
-            placeholder="All accounts"
-            allowEmpty
-            emptyOption={{ value: null, label: 'All accounts' }}
-            triggerClassName="w-full sm:w-[180px]"
-            searchable={false}
-          />
-        </div>
-        <div className="grid gap-2 min-w-0">
-          <Label>Category</Label>
-          <Combobox
-            options={categories.map((c) => ({
-              value: c.id,
-              label: c.name,
-            }))}
-            value={categoryId || null}
-            onValueChange={(v) => onCategoryChange(v ?? '')}
-            placeholder="All"
-            allowEmpty
-            emptyOption={{ value: null, label: 'All' }}
-            triggerClassName="w-full sm:w-[180px]"
-            searchable={false}
-          />
-        </div>
-        <div className="grid gap-2 min-w-0">
-          <Label>From date</Label>
-          <DatePicker
-            value={fromDate}
-            onChange={onFromDateChange}
-            triggerClassName="w-full min-w-0 sm:w-[160px]"
-          />
-        </div>
-        <div className="grid gap-2 min-w-0">
-          <Label>To date</Label>
-          <DatePicker
-            value={toDate}
-            onChange={onToDateChange}
-            triggerClassName="w-full min-w-0 sm:w-[160px]"
-          />
+        {/* On phones the account, category and date fields fold away behind a toggle. */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="sm:hidden justify-self-start"
+          aria-expanded={showMore}
+          onClick={() => setShowMore((v) => !v)}
+        >
+          {showMore
+            ? 'Fewer filters'
+            : `More filters${activeExtras ? ` (${activeExtras} on)` : ''}`}
+        </Button>
+        <div className={showMore ? 'contents' : 'hidden sm:contents'}>
+          <div className="grid gap-2 min-w-0">
+            <Label>Account</Label>
+            <Combobox
+              options={accounts.map((a) => ({
+                value: a.id,
+                label: a.name,
+              }))}
+              value={accountId || null}
+              onValueChange={(v) => onAccountChange(v ?? '')}
+              placeholder="All accounts"
+              allowEmpty
+              emptyOption={{ value: null, label: 'All accounts' }}
+              triggerClassName="w-full sm:w-[180px]"
+              searchable={false}
+            />
+          </div>
+          <div className="grid gap-2 min-w-0">
+            <Label>Category</Label>
+            <Combobox
+              options={categories.map((c) => ({
+                value: c.id,
+                label: c.name,
+              }))}
+              value={categoryId || null}
+              onValueChange={(v) => onCategoryChange(v ?? '')}
+              placeholder="All"
+              allowEmpty
+              emptyOption={{ value: null, label: 'All' }}
+              triggerClassName="w-full sm:w-[180px]"
+              searchable={false}
+            />
+          </div>
+          <div className="grid gap-2 min-w-0">
+            <Label>From date</Label>
+            <DatePicker
+              value={fromDate}
+              onChange={onFromDateChange}
+              triggerClassName="w-full min-w-0 sm:w-[160px]"
+            />
+          </div>
+          <div className="grid gap-2 min-w-0">
+            <Label>To date</Label>
+            <DatePicker
+              value={toDate}
+              onChange={onToDateChange}
+              triggerClassName="w-full min-w-0 sm:w-[160px]"
+            />
+          </div>
         </div>
       </CardContent>
     </Card>

@@ -364,7 +364,7 @@ export function ExpectedFixedCard({
               return (
                 <div
                   key={category.id}
-                  className="group flex items-center justify-between text-sm"
+                  className="group flex flex-wrap items-center justify-between gap-x-3 text-sm"
                 >
                   <span
                     className={
@@ -375,7 +375,7 @@ export function ExpectedFixedCard({
                   >
                     {category.name}
                   </span>
-                  <span className="flex items-center gap-2">
+                  <span className="ml-auto flex flex-wrap items-center justify-end gap-x-2">
                     <span className="w-8 shrink-0 flex justify-end">
                       <Button
                         type="button"
