@@ -9,12 +9,43 @@ import {
   matchCategoryDetailed,
 } from '../imports/category-matcher';
 import { decimalToString } from '../prisma/decimal-utils';
+import { toCsv } from './transactions-csv';
 import { assertOwnCategory } from '../prisma/prisma-helpers';
+import {
+  loadMerchantRules,
+  ruleCategory,
+} from '../merchant-rules/merchant-rules';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
 
+/**
+ * Date filter for list/delete. A date-only "to" (YYYY-MM-DD) means through the end of that day, so
+ * rows stored after midnight (older imports sit at 04:00/05:00 UTC) are included.
+ */
+export function dateRangeFilter(
+  fromDate?: string,
+  toDate?: string,
+): Prisma.DateTimeFilter | undefined {
+  if (!fromDate && !toDate) return undefined;
+  const range: Prisma.DateTimeFilter = {};
+  if (fromDate) range.gte = new Date(fromDate);
+  if (toDate) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+      const next = new Date(toDate);
+      next.setUTCDate(next.getUTCDate() + 1);
+      range.lt = next;
+    } else {
+      range.lte = new Date(toDate);
+    }
+  }
+  return range;
+}
+
+export const MAX_PAGE_SIZE = 250;
+
 export interface TransactionFilters {
+  search?: string;
   accountId?: string;
   categoryId?: string;
   fromDate?: string;
@@ -30,15 +61,18 @@ export interface TransactionFilters {
 export class TransactionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(userId: string, filters: TransactionFilters) {
+  /** Where-clause for the list filters, shared by the list and the CSV export. */
+  private filterWhere(
+    userId: string,
+    filters: TransactionFilters,
+  ): Prisma.TransactionWhereInput {
     const where: Prisma.TransactionWhereInput = { userId };
     if (filters.accountId) where.accountId = filters.accountId;
     if (filters.categoryId) where.categoryId = filters.categoryId;
-    if (filters.fromDate || filters.toDate) {
-      where.date = {};
-      if (filters.fromDate) where.date.gte = new Date(filters.fromDate);
-      if (filters.toDate) where.date.lte = new Date(filters.toDate);
-    }
+    const date = dateRangeFilter(filters.fromDate, filters.toDate);
+    if (date) where.date = date;
+    const search = filters.search?.trim();
+    if (search) where.description = { contains: search, mode: 'insensitive' };
     if (filters.minAmount != null || filters.maxAmount != null) {
       where.amount = {};
       if (filters.minAmount != null)
@@ -46,13 +80,48 @@ export class TransactionsService {
       if (filters.maxAmount != null)
         where.amount.lte = new Prisma.Decimal(filters.maxAmount);
     }
+    return where;
+  }
+
+  /** The filtered rows (no paging, oldest first) as CSV. */
+  async exportCsv(
+    userId: string,
+    filters: TransactionFilters,
+  ): Promise<string> {
+    const rows = await this.prisma.transaction.findMany({
+      where: this.filterWhere(userId, filters),
+      include: {
+        category: { select: { name: true } },
+        account: { select: { name: true } },
+      },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      take: 20_000,
+    });
+    return toCsv(
+      rows.map((t) => ({
+        date: t.date,
+        description: t.description,
+        amount: t.amount.toString(),
+        myShare: t.myShare?.toString() ?? null,
+        category: t.category?.name ?? null,
+        account: t.account.name,
+        isExcluded: t.isExcluded,
+        notes: t.notes,
+      })),
+    );
+  }
+
+  async findAll(userId: string, filters: TransactionFilters) {
+    const where = this.filterWhere(userId, filters);
 
     const page = Math.max(1, filters.page ?? 1);
-    const limit = Math.min(100, Math.max(1, filters.limit ?? 20));
+    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, filters.limit ?? 20));
     const skip = (page - 1) * limit;
 
     const dateOrder = filters.sortOrder ?? 'desc';
-    const [items, total] = await Promise.all([
+    // Total of the filtered rows as shown: my share when split, omitted rows left out.
+    const counted = { ...where, isExcluded: false };
+    const [items, total, plain, split] = await Promise.all([
       this.prisma.transaction.findMany({
         where,
         include: { category: { select: { id: true, name: true } } },
@@ -61,7 +130,18 @@ export class TransactionsService {
         take: limit,
       }),
       this.prisma.transaction.count({ where }),
+      this.prisma.transaction.aggregate({
+        where: { ...counted, myShare: null },
+        _sum: { amount: true },
+      }),
+      this.prisma.transaction.aggregate({
+        where: { ...counted, myShare: { not: null } },
+        _sum: { myShare: true },
+      }),
     ]);
+    const sum = new Prisma.Decimal(plain._sum.amount ?? 0)
+      .plus(split._sum.myShare ?? 0)
+      .toFixed(2);
 
     return {
       items: items.map((t) => {
@@ -74,6 +154,7 @@ export class TransactionsService {
       total,
       page,
       limit,
+      sum,
     };
   }
 
@@ -141,14 +222,17 @@ export class TransactionsService {
     return { deleted: result.count };
   }
 
-  async removeByDateRange(userId: string, fromDate: string, toDate: string) {
+  async removeByDateRange(
+    userId: string,
+    fromDate: string,
+    toDate: string,
+    accountId?: string,
+  ) {
     const result = await this.prisma.transaction.deleteMany({
       where: {
         userId,
-        date: {
-          gte: new Date(fromDate),
-          lte: new Date(toDate),
-        },
+        ...(accountId && { accountId }),
+        date: dateRangeFilter(fromDate, toDate),
       },
     });
     return { deleted: result.count };
@@ -194,9 +278,12 @@ export class TransactionsService {
       select: { id: true, description: true },
     });
 
+    const merchantRules = await loadMerchantRules(this.prisma, userId);
     let updated = 0;
     for (const tx of transactions) {
-      const { categoryId } = matchCategoryDetailed(tx.description, matchInput);
+      const categoryId =
+        ruleCategory(merchantRules, tx.description) ??
+        matchCategoryDetailed(tx.description, matchInput).categoryId;
       if (!categoryId) continue;
       await this.prisma.transaction.update({
         where: { id: tx.id },

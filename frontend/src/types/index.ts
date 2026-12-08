@@ -50,10 +50,16 @@ export type MonthlySummary = {
   totalSpend: number;
   totalRevenue: number;
   savings: number;
+  /** Non-omitted rows this month with no category or Uncategorized. */
+  uncategorizedCount: number;
+  /** Date (YYYY-MM-DD) of the most recent transaction, or null without any. */
+  dataThrough: string | null;
   byCategory: {
     id: string;
     name: string;
     total: number;
+    /** Same category's spending last month. */
+    previousTotal: number;
     budget: number;
     isFixed: boolean;
   }[];
@@ -90,12 +96,53 @@ export type TransactionsResponse = {
   total: number;
   page: number;
   limit: number;
+  /** Total of the filtered rows (my share for splits, omitted rows left out), e.g. "-1234.56". */
+  sum: string;
 };
 
 /** Import result from CSV import */
+export type ImportRowSummary = {
+  id: string;
+  date: string;
+  description: string;
+  amount: string;
+};
+
 export type ImportResult = {
   jobId: string;
   imported: number;
   skipped: number;
   errors: number;
+  /** New rows that may be the same purchase as a row typed in by hand. */
+  possibleDuplicates: { imported: ImportRowSummary; existing: ImportRowSummary }[];
+};
+
+export type ImportJob = {
+  id: string;
+  filename: string;
+  status: string;
+  createdAt: string;
+  summary: {
+    imported?: number;
+    skipped?: number;
+    total?: number;
+    possibleDuplicates?: number;
+  } | null;
+  account: { id: string; name: string };
+};
+
+/** A recurring charge from GET /analytics/subscriptions. */
+export type SubscriptionItem = {
+  name: string;
+  categoryName: string | null;
+  thisMonth: number;
+  previousMonth: number;
+  lastCharged: string;
+  isNew: boolean;
+  priceChanged: boolean;
+};
+
+export type SubscriptionsResponse = {
+  items: SubscriptionItem[];
+  totalThisMonth: number;
 };

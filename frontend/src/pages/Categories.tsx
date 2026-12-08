@@ -30,6 +30,7 @@ import { CategoryCreateDialog } from '@/components/categories/CategoryCreateDial
 import { CategoryDeleteDialog } from '@/components/categories/CategoryDeleteDialog';
 import { CategoryTableRow } from '@/components/categories/CategoryTableRow';
 import { CategoryCard } from '@/components/categories/CategoryCard';
+import { MerchantRulesCard } from '@/components/categories/MerchantRulesCard';
 
 export function Categories() {
   const { data: categories = [], isLoading } = useCategories();
@@ -264,6 +265,7 @@ export function Categories() {
           </div>
         </CardContent>
       </Card>
+      <MerchantRulesCard />
     </div>
   );
 }

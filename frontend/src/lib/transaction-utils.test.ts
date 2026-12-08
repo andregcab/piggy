@@ -5,6 +5,8 @@ import {
   formatSignedCurrency,
   formatTransactionAmount,
   getMyShareDisplay,
+  categoryUpdateBody,
+  splitTotalHint,
 } from './transaction-utils';
 
 describe('formatAmount', () => {
@@ -83,5 +85,29 @@ describe('getMyShareDisplay', () => {
     const result = getMyShareDisplay({ amount: '-80', myShare: '40' });
     expect(result.myShareVal).toBe(40);
     expect(result.isHalfSplit).toBe(true);
+  });
+});
+
+describe('categoryUpdateBody', () => {
+  it('returns the change to send when the category differs', () => {
+    expect(categoryUpdateBody('a', 'b')).toEqual({ categoryId: 'b' });
+    expect(categoryUpdateBody(undefined, 'b')).toEqual({ categoryId: 'b' });
+    expect(categoryUpdateBody('a', null)).toEqual({ categoryId: null });
+  });
+
+  it('returns null when nothing changed', () => {
+    expect(categoryUpdateBody('a', 'a')).toBeNull();
+    expect(categoryUpdateBody(undefined, null)).toBeNull();
+  });
+});
+
+describe('splitTotalHint', () => {
+  it('names the full amount when only my share is shown', () => {
+    expect(splitTotalHint({ amount: '-120.00', myShare: '-60.00' })).toBe('of 120.00');
+    expect(splitTotalHint({ amount: '-80.40', myShare: '-40.20' })).toBe('of 80.40');
+  });
+
+  it('is empty when the row is not split', () => {
+    expect(splitTotalHint({ amount: '-6.30', myShare: null })).toBeNull();
   });
 });

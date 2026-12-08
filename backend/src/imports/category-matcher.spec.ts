@@ -26,7 +26,7 @@ describe('normalizeForMatch', () => {
 });
 
 describe('buildCategoryMatchInput', () => {
-  it('indexes names and lowercases, trims and de-duplicates keywords', () => {
+  it('indexes names, uses the name as a keyword, and cleans up keywords', () => {
     const input = buildCategoryMatchInput([
       {
         id: 'a',
@@ -37,8 +37,8 @@ describe('buildCategoryMatchInput', () => {
     ]);
     expect(input.categoryByName.get('dining out')).toBe('a');
     expect(input.categoriesWithKeywords).toEqual([
-      { id: 'a', keywords: ['cafe', 'coffee'] },
-      { id: 'b', keywords: [] },
+      { id: 'a', keywords: ['dining out', 'cafe', 'coffee'] },
+      { id: 'b', keywords: ['gym'] },
     ]);
   });
 });
@@ -90,5 +90,78 @@ describe('matchCategory', () => {
 
   it('returns null for unknown', () => {
     expect(matchCategory('Unknown Category', input)).toBeNull();
+  });
+});
+
+describe('keyword matching is whole-word', () => {
+  // Keywords from a real account that used to match inside other words.
+  const ids = [
+    'entertainment',
+    'gas',
+    'transfer',
+    'personal',
+    'rent',
+    'dining',
+    'travel',
+    'shopping',
+  ];
+  const categoriesWithKeywords = [
+    { id: 'entertainment', keywords: ['fun', 'movies'] },
+    { id: 'gas', keywords: ['gas', 'fuel'] },
+    { id: 'transfer', keywords: ['payment', 'ach', 'transfer'] },
+    { id: 'personal', keywords: ['spa', 'gym'] },
+    { id: 'rent', keywords: ['rent', 'home'] },
+    { id: 'dining', keywords: ['cafe', '*eats', 'food and drink'] },
+    { id: 'travel', keywords: ['uber', 'lyft'] },
+    { id: 'shopping', keywords: ['amazon', 'cvs'] },
+  ];
+  const input = {
+    categoryByName: new Map<string, string>(),
+    categoriesWithKeywords,
+  };
+  const match = (text: string) => matchCategory(text, input);
+
+  it.each([
+    ['YOGASTUDIO', null],
+    ['RIVER HIST. FUND', null],
+    ['STUDIOAPP PAYMENTS', null],
+    ['GLASSPANE* MONTHLY', null],
+    ['COACH OUTLET', null],
+    ['SPINACH MARKET', null],
+    ['CURRENT FINANCIAL', null],
+    ['HOMEGOODS', null],
+  ])('%s matches nothing', (text, expected) => {
+    expect(match(text)).toBe(expected);
+  });
+
+  it.each([
+    ['Payment Thank You - Web', 'transfer'],
+    ['SHELL GAS 123', 'gas'],
+    ['CORNER CAFE', 'dining'],
+    ['UBER   *EATS', 'dining'],
+    ['UBER *TRIP', 'travel'],
+    ['AMAZON MKTPL*X1Y2Z3W4', 'shopping'],
+    ['CVS/PHARMACY #123', 'shopping'],
+    ['Food & Drink', 'dining'],
+    ['THE HOME DEPOT', 'rent'],
+  ])('%s → %s', (text, expected) => {
+    expect(match(text)).toBe(expected);
+  });
+
+  it('still prefers the longest matching keyword', () => {
+    expect(ids).toContain('dining');
+    expect(match('UBER *EATS')).toBe('dining');
+  });
+});
+
+describe('category names count as keywords', () => {
+  it('matches a category by its name as a whole word', () => {
+    const input = buildCategoryMatchInput([
+      { id: 'gym', name: 'Gym', keywords: [] },
+      { id: 'rent', name: 'Rent', keywords: [] },
+    ]);
+    expect(matchCategory('BROOKLYN GYM', input)).toBe('gym');
+    expect(matchCategory('RENT PAYMENT', input)).toBe('rent');
+    expect(matchCategory('CURRENT', input)).toBeNull();
   });
 });

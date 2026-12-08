@@ -1,9 +1,10 @@
-import { api } from '@/api/client';
+import { api, apiDownload } from '@/api/client';
 import type { TransactionRow, TransactionsResponse } from '@/types';
 
 export type TransactionSortOrder = 'asc' | 'desc';
 
-export async function getTransactions(params: {
+export type TransactionQuery = {
+  search?: string;
   accountId?: string;
   categoryId?: string;
   fromDate?: string;
@@ -11,8 +12,13 @@ export async function getTransactions(params: {
   page?: number;
   limit?: number;
   sortOrder?: TransactionSortOrder;
-}): Promise<TransactionsResponse> {
+};
+
+/** Query string for GET /transactions; empty filters and blank search are left out. */
+export function transactionsQueryString(params: TransactionQuery): string {
   const sp = new URLSearchParams();
+  const search = params.search?.trim();
+  if (search) sp.set('search', search);
   if (params.accountId) sp.set('accountId', params.accountId);
   if (params.categoryId) sp.set('categoryId', params.categoryId);
   if (params.fromDate) sp.set('fromDate', params.fromDate);
@@ -20,7 +26,15 @@ export async function getTransactions(params: {
   if (params.page) sp.set('page', String(params.page));
   if (params.limit) sp.set('limit', String(params.limit));
   if (params.sortOrder) sp.set('sortOrder', params.sortOrder);
-  return api<TransactionsResponse>(`/transactions?${sp}`);
+  return sp.toString();
+}
+
+export async function getTransactions(
+  params: TransactionQuery,
+): Promise<TransactionsResponse> {
+  return api<TransactionsResponse>(
+    `/transactions?${transactionsQueryString(params)}`,
+  );
 }
 
 export async function updateTransaction(
@@ -65,17 +79,11 @@ export async function createTransaction(body: {
 export async function deleteTransactionsByDateRange(
   fromDate: string,
   toDate: string,
+  accountId?: string,
 ) {
-  return api<{ deleted: number }>(
-    `/transactions?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(toDate)}`,
-    { method: 'DELETE' },
-  );
-}
-
-/** Returns the current month's date range in YYYY-MM-DD format */
-export function getMonthRange(): { from: string; to: string } {
-  const now = new Date();
-  return getMonthRangeFor(now.getFullYear(), now.getMonth() + 1);
+  const sp = new URLSearchParams({ fromDate, toDate });
+  if (accountId) sp.set('accountId', accountId);
+  return api<{ deleted: number }>(`/transactions?${sp}`, { method: 'DELETE' });
 }
 
 /** Returns a given month's date range in YYYY-MM-DD format */
@@ -92,4 +100,14 @@ export function getMonthRangeFor(
     from: `${year}-${m}-01`,
     to: `${year}-${m}-${String(lastDay).padStart(2, '0')}`,
   };
+}
+
+/** Download the filtered transactions (no paging) as a CSV file. */
+export async function downloadTransactionsCsv(
+  params: Omit<TransactionQuery, 'page' | 'limit' | 'sortOrder'>,
+): Promise<void> {
+  return apiDownload(
+    `/transactions/export?${transactionsQueryString(params)}`,
+    'transactions.csv',
+  );
 }

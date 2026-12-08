@@ -29,7 +29,10 @@ export interface CategoryMatchInput {
   categoriesWithKeywords: { id: string; keywords: string[] }[];
 }
 
-/** Build matcher input from categories: names for exact matches, explicit keywords (lowercased, de-duplicated). */
+/**
+ * Build matcher input from categories: names for exact matches, and as keywords the category's own
+ * name plus its explicit keywords (lowercased, de-duplicated).
+ */
 export function buildCategoryMatchInput(
   categories: { id: string; name: string; keywords?: string[] | null }[],
 ): CategoryMatchInput {
@@ -39,7 +42,10 @@ export function buildCategoryMatchInput(
     categoryByName.set(c.name.toLowerCase(), c.id);
     const explicit = c.keywords?.filter((k) => k?.trim()) ?? [];
     const keywords = [
-      ...new Set(explicit.map((k) => k.toLowerCase().trim())),
+      ...new Set([
+        c.name.toLowerCase().trim(),
+        ...explicit.map((k) => k.toLowerCase().trim()),
+      ]),
     ].filter(Boolean);
     categoriesWithKeywords.push({ id: c.id, keywords });
   }
@@ -100,6 +106,16 @@ export function matchCategoryDetailed(
   return { categoryId: null, via: 'none', normalizedText: normalized };
 }
 
+/**
+ * Whole-word containment on normalized text: "gas" matches "shell gas 123" but not "yogastudio",
+ * "fun" doesn't match "fund", "spa" doesn't match "glasspane". Keywords may include symbols
+ * ("*eats") and spaces ("food and drink").
+ */
+function containsWords(haystack: string, needle: string): boolean {
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`).test(haystack);
+}
+
 function matchByKeywords(
   normalizedText: string,
   categoriesWithKeywords: { id: string; keywords: string[] }[],
@@ -116,7 +132,8 @@ function matchByKeywords(
       if (!kwNorm || kwNorm.length < 2) continue;
 
       const matches =
-        normalizedText.includes(kwNorm) || kwNorm.includes(normalizedText);
+        containsWords(normalizedText, kwNorm) ||
+        containsWords(kwNorm, normalizedText);
       if (matches && (!best || kwNorm.length > best.matchLen)) {
         best = {
           categoryId: cat.id,

@@ -5,6 +5,7 @@ import { useTransactions } from '@/hooks/useTransactions';
 import { useTransactionMutations } from '@/hooks/useTransactionMutations';
 import { useTransactionEditState } from '@/hooks/useTransactionEditState';
 import type { TransactionRow } from '@/types';
+import { formatAmount } from '@/lib/transaction-utils';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -27,7 +28,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Plus } from 'lucide-react';
+import { toast } from 'sonner';
+import { downloadTransactionsCsv } from '@/api/transactions';
+import { getMutationErrorMessage } from '@/lib/error-utils';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { TransactionFiltersCard } from '@/components/transactions/TransactionFiltersCard';
 import { TransactionCard } from '@/components/transactions/TransactionCard';
@@ -48,6 +52,7 @@ export function Transactions() {
     setFromDate,
     toDate,
     setToDate,
+    setMonth,
     page,
     setPage,
     limit,
@@ -57,7 +62,10 @@ export function Transactions() {
     isLoading,
     items,
     total,
+    sum,
     totalPages,
+    search,
+    setSearch,
   } = useTransactions();
 
   const {
@@ -79,6 +87,8 @@ export function Transactions() {
       <h1 className="text-2xl font-semibold">Transactions</h1>
 
       <TransactionFiltersCard
+        search={search}
+        onSearchChange={setSearch}
         accounts={accounts}
         categories={categories}
         accountId={accountId}
@@ -89,12 +99,22 @@ export function Transactions() {
         onFromDateChange={setFromDate}
         toDate={toDate}
         onToDateChange={setToDate}
+        onMonthChange={setMonth}
       />
 
       <Card className="mt-4">
         <CardHeader className="flex flex-col gap-3">
-          <CardTitle>Transactions ({total})</CardTitle>
-          <div className="flex flex-row items-center gap-3 flex-nowrap min-w-0 overflow-x-auto">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <CardTitle>Transactions ({total})</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Total{' '}
+              <span className="font-medium text-foreground tabular-nums">
+                {formatAmount(sum)}
+              </span>{' '}
+              (your share, omitted rows left out)
+            </p>
+          </div>
+          <div className="flex flex-row flex-wrap items-center gap-3 min-w-0">
             <Button
               variant="outline"
               size="sm"
@@ -115,7 +135,7 @@ export function Transactions() {
               )}
               Date
             </Button>
-            <div className="ml-auto flex items-center gap-3 shrink-0">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
               <Button
                 variant="default"
                 size="sm"
@@ -125,11 +145,23 @@ export function Transactions() {
                 Add
               </Button>
               <Button
-                variant="destructiveOutline"
+                variant="outline"
                 size="sm"
-                onClick={() => setDeleteMonthOpen(true)}
+                title="Download the filtered transactions as a CSV file"
+                onClick={() =>
+                  downloadTransactionsCsv({
+                    search: search || undefined,
+                    accountId: accountId || undefined,
+                    categoryId: categoryId || undefined,
+                    fromDate: fromDate || undefined,
+                    toDate: toDate || undefined,
+                  }).catch((err) =>
+                    toast.error(getMutationErrorMessage(err, 'Export failed')),
+                  )
+                }
               >
-                Delete All
+                <Download className="mr-1 h-4 w-4" />
+                Export CSV
               </Button>
               <Label
                 htmlFor="limit"
@@ -140,7 +172,7 @@ export function Transactions() {
               <Select
                 value={String(limit)}
                 onValueChange={(v) => {
-                  const next = parseInt(v, 10) as 25 | 50 | 100;
+                  const next = parseInt(v, 10) as 25 | 50 | 100 | 250;
                   setLimit(next);
                 }}
               >
@@ -151,8 +183,18 @@ export function Transactions() {
                   <SelectItem value="25">25</SelectItem>
                   <SelectItem value="50">50</SelectItem>
                   <SelectItem value="100">100</SelectItem>
+                  <SelectItem value="250">250</SelectItem>
                 </SelectContent>
               </Select>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                onClick={() => setDeleteMonthOpen(true)}
+                title="Delete every transaction in the dates shown"
+              >
+                Delete these dates…
+              </Button>
             </div>
           </div>
         </CardHeader>
@@ -326,6 +368,10 @@ export function Transactions() {
         open={deleteMonthOpen}
         onOpenChange={setDeleteMonthOpen}
         deleteMonthMutation={deleteMonthMutation}
+        fromDate={fromDate}
+        toDate={toDate}
+        accountId={accountId}
+        accountName={accounts.find((a) => a.id === accountId)?.name ?? null}
       />
     </div>
   );

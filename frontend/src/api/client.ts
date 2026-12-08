@@ -65,3 +65,30 @@ export async function apiUpload<T>(
   }
   return res.json();
 }
+
+/** File name from a Content-Disposition header, or the fallback. */
+export function filenameFromDisposition(
+  header: string | null,
+  fallback = 'download',
+): string {
+  const match = header ? /filename="?([^";]+)"?/i.exec(header) : null;
+  return match?.[1] ?? fallback;
+}
+
+/** Fetch an authenticated file and hand it to the browser as a download. */
+export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filenameFromDisposition(
+    res.headers.get('Content-Disposition'),
+    fallbackName,
+  );
+  link.click();
+  URL.revokeObjectURL(url);
+}

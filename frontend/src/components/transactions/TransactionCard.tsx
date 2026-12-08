@@ -1,4 +1,6 @@
 import type { TransactionRow } from '@/types';
+import { displayMerchant } from '@/lib/merchant-name';
+import { useMerchantRuleOffer } from '@/hooks/useMerchantRuleOffer';
 import type { Category } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,11 +15,12 @@ import {
 } from '@/components/ui/tooltip';
 import { Pencil, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import {
+import { categoryUpdateBody,
   formatAmount,
   formatTransactionAmount,
   formatTransactionDateDisplay,
   getMyShareDisplay,
+  splitTotalHint,
 } from '@/lib/transaction-utils';
 import type { UseMutationResult } from '@tanstack/react-query';
 
@@ -85,6 +88,7 @@ export function TransactionCard({
   onEditCancel,
   onEditStart,
 }: TransactionCardProps) {
+  const offerMerchantRule = useMerchantRuleOffer();
   const isEditing = editId === transaction.id;
   const { myShareVal, isHalfSplit } = getMyShareDisplay(transaction);
   const absAmt = Math.abs(parseFloat(transaction.amount));
@@ -253,7 +257,7 @@ export function TransactionCard({
               className="font-medium truncate"
               title={transaction.description}
             >
-              {transaction.description}
+              {displayMerchant(transaction.description)}
             </p>
             <p className="text-sm text-muted-foreground">
               {formatTransactionDateDisplay(transaction.date)}
@@ -267,6 +271,11 @@ export function TransactionCard({
               }
             >
               {formatTransactionAmount(transaction)}
+              {splitTotalHint(transaction) && (
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {splitTotalHint(transaction)}
+                </span>
+              )}
             </p>
           </div>
           <div className="flex items-center gap-1 shrink-0">
@@ -334,12 +343,29 @@ export function TransactionCard({
               Split
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">
-              Category:{' '}
-            </span>
-            {transaction.category?.name ?? '—'}
-          </p>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">Category:</span>
+            <Combobox
+            options={categories.map((c) => ({
+              value: c.id,
+              label: c.name,
+            }))}
+            value={transaction.category?.id ?? null}
+            onValueChange={(v) => {
+              const body = categoryUpdateBody(transaction.category?.id, v);
+              if (!body) return;
+              updateMutation.mutate({ id: transaction.id, body });
+              const chosen = categories.find((c) => c.id === body.categoryId);
+              if (chosen) offerMerchantRule(transaction, chosen.id, chosen.name);
+            }}
+            placeholder="—"
+            searchPlaceholder="Type to search..."
+            allowEmpty
+            emptyOption={{ value: null, label: '—' }}
+            ariaLabel={`Category for ${transaction.description}`}
+            triggerClassName="h-7 w-[180px] text-xs"
+          />
+          </div>
           {transaction.notes && (
             <Tooltip>
               <TooltipTrigger asChild>

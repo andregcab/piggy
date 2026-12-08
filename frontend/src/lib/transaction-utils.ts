@@ -108,3 +108,17 @@ export function parseMMDDYYToISO(s: string): string | null {
 
   return `${y}-${mm}-${dd}`;
 }
+
+/** Body for changing a transaction's category from the row picker, or null if it didn't change. */
+export function categoryUpdateBody(
+  currentId: string | null | undefined,
+  nextId: string | null,
+): { categoryId: string | null } | null {
+  return (currentId ?? null) === nextId ? null : { categoryId: nextId };
+}
+
+/** For split rows, which show only my share: the full amount, e.g. "of 120.00". */
+export function splitTotalHint(transaction: TransactionAmountDisplay): string | null {
+  if (!transaction.myShare) return null;
+  return `of ${Math.abs(parseFloat(transaction.amount)).toFixed(2)}`;
+}

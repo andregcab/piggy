@@ -1,7 +1,7 @@
 const STORAGE_KEY = "budget-tracker-preferences";
 
 const DEFAULT_TRANSACTIONS_PER_PAGE = 25;
-const VALID_LIMITS = [25, 50, 100] as const;
+const VALID_LIMITS = [25, 50, 100, 250] as const;
 
 export type TransactionsPerPage = (typeof VALID_LIMITS)[number];
 

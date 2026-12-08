@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/table';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { AccountFormDialog } from '@/components/accounts/AccountFormDialog';
+import { DeleteAccountDialog } from '@/components/accounts/DeleteAccountDialog';
 
 const ACCOUNT_TYPES = [
   { value: 'checking', label: 'Checking' },
@@ -37,6 +38,7 @@ export function Accounts() {
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
+  const [deleting, setDeleting] = useState<Account | null>(null);
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
@@ -106,10 +108,7 @@ export function Accounts() {
                         <Button
                           variant="destructiveOutline"
                           size="sm"
-                          onClick={() => {
-                            if (confirm('Delete this account?'))
-                              deleteMutation.mutate(acc.id);
-                          }}
+                          onClick={() => setDeleting(acc)}
                           disabled={deleteMutation.isPending}
                         >
                           Delete
@@ -123,6 +122,14 @@ export function Accounts() {
           )}
         </CardContent>
       </Card>
+      <DeleteAccountDialog
+        account={deleting}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        onConfirm={(id) =>
+          deleteMutation.mutate(id, { onSuccess: () => setDeleting(null) })
+        }
+        pending={deleteMutation.isPending}
+      />
     </div>
   );
 }

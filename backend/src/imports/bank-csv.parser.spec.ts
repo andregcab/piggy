@@ -1,4 +1,4 @@
-import { parseBankCsv } from './bank-csv.parser';
+import { fingerprintRows, parseBankCsv } from './bank-csv.parser';
 
 describe('parseBankCsv', () => {
   it('parses CSV with Date, Description, Amount', () => {
@@ -41,5 +41,62 @@ a,b`;
 2024-01-01,Test,"$1,234.56"`;
     const rows = parseBankCsv(csv);
     expect(rows[0].amount).toBe('1234.56');
+  });
+
+  it('decodes HTML entities that bank exports put in descriptions', () => {
+    const csv = `Date,Description,Amount
+2024-01-01,A&amp;B HARDWARE STORE,-10.00
+2024-01-02,CORNER CAFE &AMP; GRILL,-5.00
+2024-01-03,&quot;QUOTED&quot; &lt;SHOP&gt; O&#39;NEILL,-1.00`;
+    const rows = parseBankCsv(csv);
+    expect(rows.map((r) => r.description)).toEqual([
+      'A&B HARDWARE STORE',
+      'CORNER CAFE & GRILL',
+      '"QUOTED" <SHOP> O\'NEILL',
+    ]);
+  });
+});
+
+describe('fingerprintRows', () => {
+  const day = (rows: string) =>
+    parseBankCsv(`Date,Description,Amount\n${rows}`);
+
+  it('numbers identical rows of a day so each gets its own fingerprint', () => {
+    const fps = fingerprintRows(
+      'acct',
+      day('11/09/2026,MTA,-3.00\n11/09/2026,MTA,-3.00\n11/09/2026,MTA,-3.00'),
+    );
+    expect(new Set(fps).size).toBe(3);
+    expect(fps.every((f) => f.startsWith('fp1-'))).toBe(true);
+  });
+
+  it('gives the same fingerprints for the same rows in any order or file', () => {
+    const a = fingerprintRows(
+      'acct',
+      day('11/09/2026,MTA,-3.00\n11/08/2026,COFFEE,-4.00'),
+    );
+    const b = fingerprintRows(
+      'acct',
+      day(
+        '11/08/2026,COFFEE,-4.00\n11/30/2026,NEW,-1.00\n11/09/2026,MTA,-3.00\n11/09/2026,MTA,-3.00',
+      ),
+    );
+    expect(b).toEqual(expect.arrayContaining(a));
+  });
+
+  it('differs by account, day, description and amount', () => {
+    const base = fingerprintRows('acct', day('11/09/2026,MTA,-3.00'))[0];
+    expect(fingerprintRows('other', day('11/09/2026,MTA,-3.00'))[0]).not.toBe(
+      base,
+    );
+    expect(fingerprintRows('acct', day('11/10/2026,MTA,-3.00'))[0]).not.toBe(
+      base,
+    );
+    expect(fingerprintRows('acct', day('11/09/2026,MTB,-3.00'))[0]).not.toBe(
+      base,
+    );
+    expect(fingerprintRows('acct', day('11/09/2026,MTA,-3.25'))[0]).not.toBe(
+      base,
+    );
   });
 });

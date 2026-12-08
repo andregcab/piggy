@@ -142,6 +142,162 @@ describe('accounts, transactions and analytics (e2e)', () => {
       .expect(200);
   });
 
+  describe('month review', () => {
+    const list = async (query: string) =>
+      (await alice.get(`/transactions?${query}`).expect(200)).body as {
+        items: { description: string }[];
+        total: number;
+        limit: number;
+        sum: string;
+      };
+
+    it('"to" a date includes that whole day, also for rows stored after midnight', async () => {
+      // Rows imported long ago were stored at local midnight Eastern (05:00 UTC).
+      await addTx({
+        date: '2026-11-30T05:00:00Z',
+        description: 'LATE',
+        amount: 1,
+      });
+      await addTx({ date: '2026-12-01', description: 'NEXT MONTH', amount: 1 });
+      const nov = await list('fromDate=2026-11-01&toDate=2026-11-30');
+      expect(nov.items.map((t) => t.description)).toEqual(['LATE']);
+
+      const del = await alice
+        .delete('/transactions?fromDate=2026-11-01&toDate=2026-11-30')
+        .expect(200);
+      expect((del.body as { deleted: number }).deleted).toBe(1);
+    });
+
+    it('searches descriptions, ignoring case', async () => {
+      await addTx({
+        date: '2026-11-05',
+        description: 'TRANSIT*CITY PAYGO',
+        amount: 3,
+      });
+      await addTx({
+        date: '2026-11-06',
+        description: 'SQ *NORTHSIDE COFFEE',
+        amount: 4,
+      });
+      const found = await list('search=coffee');
+      expect(found.items.map((t) => t.description)).toEqual([
+        'SQ *NORTHSIDE COFFEE',
+      ]);
+    });
+
+    it('totals the filtered rows using my share and skipping omitted rows', async () => {
+      await addTx({
+        date: '2026-11-05',
+        description: 'DINNER',
+        amount: 100,
+        myShare: 40,
+      });
+      await addTx({ date: '2026-11-06', description: 'LUNCH', amount: 15 });
+      const omitted = await addTx({
+        date: '2026-11-07',
+        description: 'GIFT',
+        amount: 70,
+      });
+      await alice
+        .patch(`/transactions/${omitted.id}`)
+        .send({ isExcluded: true })
+        .expect(200);
+      await alice
+        .post('/transactions')
+        .send({
+          accountId,
+          type: 'credit',
+          date: '2026-11-08',
+          description: 'REFUND',
+          amount: 5,
+        })
+        .expect(201);
+
+      expect((await list('fromDate=2026-11-01&toDate=2026-11-30')).sum).toBe(
+        '-50.00',
+      );
+      expect((await list('search=lunch')).sum).toBe('-15.00');
+    });
+
+    it('deletes a month for one account only when asked', async () => {
+      const other = (
+        (
+          await alice
+            .post('/accounts')
+            .send({ name: 'Checking', type: 'checking' })
+            .expect(201)
+        ).body as { id: string }
+      ).id;
+      await addTx({ date: '2026-11-05', description: 'CARD', amount: 1 });
+      await alice
+        .post('/transactions')
+        .send({
+          accountId: other,
+          type: 'debit',
+          date: '2026-11-05',
+          description: 'CHECKING',
+          amount: 1,
+        })
+        .expect(201);
+
+      const del = await alice
+        .delete(
+          `/transactions?fromDate=2026-11-01&toDate=2026-11-30&accountId=${accountId}`,
+        )
+        .expect(200);
+      expect((del.body as { deleted: number }).deleted).toBe(1);
+      expect(
+        (await list('fromDate=2026-11-01&toDate=2026-11-30')).items.map(
+          (t) => t.description,
+        ),
+      ).toEqual(['CHECKING']);
+    });
+
+    it('exports the filtered rows as CSV', async () => {
+      await addTx({
+        date: '2026-11-06',
+        description: 'LUNCH, WITH "FRIENDS"',
+        amount: 15,
+        categoryId: cats['Groceries'],
+      });
+      await addTx({
+        date: '2026-11-05',
+        description: 'DINNER',
+        amount: 100,
+        myShare: 40,
+      });
+      const omitted = await addTx({
+        date: '2026-11-07',
+        description: '=HYPERLINK("x")',
+        amount: 70,
+      });
+      await alice
+        .patch(`/transactions/${omitted.id}`)
+        .send({ isExcluded: true })
+        .expect(200);
+      await addTx({ date: '2026-12-01', description: 'NEXT MONTH', amount: 1 });
+
+      const res = await alice
+        .get('/transactions/export?fromDate=2026-11-01&toDate=2026-11-30')
+        .expect(200)
+        .expect('Content-Type', /text\/csv/);
+      expect(res.headers['content-disposition']).toMatch(
+        /attachment; filename="transactions/,
+      );
+      expect(res.text.trim().split('\n')).toEqual([
+        'Date,Description,Amount,My share,Category,Account,Omitted,Notes',
+        '2026-11-05,DINNER,-100.00,-40.00,,Card,no,',
+        '2026-11-06,"LUNCH, WITH ""FRIENDS""",-15.00,,Groceries,Card,no,',
+        `2026-11-07,"'=HYPERLINK(""x"")",-70.00,,,Card,yes,`,
+      ]);
+    });
+
+    it('allows up to 250 rows per page', async () => {
+      expect((await list('limit=250')).limit).toBe(250);
+      expect((await list('limit=1000')).limit).toBe(250);
+    });
+  });
+
   it('sums monthly spending using myShare and skipping excluded rows', async () => {
     await addTx({
       date: '2026-11-05',

@@ -13,7 +13,9 @@ import { SummaryCard } from '@/components/dashboard/SummaryCard';
 import { IncomeEditDialog } from '@/components/dashboard/IncomeEditDialog';
 import { ExpectedFixedCard } from '@/components/dashboard/ExpectedFixedCard';
 import { SpendingChartCard } from '@/components/dashboard/SpendingChartCard';
+import { SubscriptionsCard } from '@/components/dashboard/SubscriptionsCard';
 import { getInitialMonth } from '@/lib/dashboard-month';
+import { freshnessLine } from '@/lib/dashboard-insights';
 
 const INVALIDATE_KEYS = [
   'analytics',
@@ -103,6 +105,19 @@ export function Dashboard() {
       <p className="text-muted-foreground mt-1">
         Spending and savings overview for {monthName} {year}.
       </p>
+      {data && freshnessLine(data.dataThrough, data.uncategorizedCount) && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {freshnessLine(data.dataThrough, data.uncategorizedCount)}
+          {data.uncategorizedCount > 0 && (
+            <>
+              {' · '}
+              <Link to="/transactions" className="text-primary underline-offset-4 hover:underline">
+                Review
+              </Link>
+            </>
+          )}
+        </p>
+      )}
 
       <div className="mt-4">
         <MonthYearPicker
@@ -165,6 +180,8 @@ export function Dashboard() {
         variableCategories={variableCategories}
         variableTotal={variableTotal}
       />
+
+      <SubscriptionsCard year={year} month={effectiveMonth} />
 
       {data && isViewingCurrentMonth && hasNoTransactions && (
         <Card className="mt-6 border-primary/20 bg-primary/5">

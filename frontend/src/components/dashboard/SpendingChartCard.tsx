@@ -9,6 +9,7 @@ import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { CalendarRange } from 'lucide-react';
 import type { ChartCategory } from '@/hooks/useDashboardData';
+import { changeVsLastMonth } from '@/lib/dashboard-insights';
 import { SpendingBarChart } from '@/components/charts/SpendingBarChart';
 import { SpendingPieChart } from '@/components/charts/SpendingPieChart';
 import { SpendingTrendsChart } from '@/components/charts/SpendingTrendsChart';
@@ -113,6 +114,11 @@ export function SpendingChartCard({
                         }
                       >
                         {c.name}
+                        {changeVsLastMonth(c.total, c.previousTotal) && (
+                          <span className="ml-2 text-xs font-normal text-muted-foreground">
+                            {changeVsLastMonth(c.total, c.previousTotal)}
+                          </span>
+                        )}
                       </span>
                       <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-muted-foreground">
                         <span>
