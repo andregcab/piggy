@@ -7,7 +7,7 @@ import { RegisterDto } from './dto/register.dto';
 import { UpdateMeDto } from './dto/update-me.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { CurrentUser } from './current-user.decorator';
-import { registrationEnabled } from './registration';
+import { registrationConfig } from './registration';
 
 import type { UserPayload } from './types/user-payload';
 
@@ -18,14 +18,18 @@ export class AuthController {
   /** Public settings the sign-in pages need before anyone is logged in. */
   @Get('config')
   config() {
-    return { registrationEnabled: registrationEnabled() };
+    return registrationConfig();
   }
 
   @Post('register')
   @UseGuards(ThrottlerGuard)
   @Throttle({ auth: { limit: 5, ttl: 60 * 60_000 } })
   async register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto.username, dto.password);
+    return this.authService.register(
+      dto.username,
+      dto.password,
+      dto.inviteCode,
+    );
   }
 
   @Post('login')

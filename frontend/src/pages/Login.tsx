@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useRegistrationEnabled } from '@/hooks/useRegistrationEnabled';
-import { Info } from 'lucide-react';
+import { useRegistrationConfig } from '@/hooks/useRegistrationConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
+import { RegistrationError } from '@/components/RegistrationError';
 import { AuthPageLayout } from '@/components/AuthPageLayout';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 
@@ -16,13 +16,11 @@ export function Login() {
   const [loading, setLoading] = useState(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
   const { login } = useAuth();
-  const registrationEnabled = useRegistrationEnabled();
-  const showSignUp = registrationEnabled !== false;
+  const registration = useRegistrationConfig();
   const navigate = useNavigate();
   const location = useLocation();
   const from =
-    (location.state as { from?: { pathname: string } })?.from
-      ?.pathname ?? '/';
+    (location.state as { from?: { pathname: string } })?.from?.pathname ?? '/';
 
   useEffect(() => {
     if (error) errorRef.current?.focus();
@@ -46,34 +44,30 @@ export function Login() {
     <AuthPageLayout
       title="Sign in"
       footer={
-        showSignUp ? (
-          <p className="text-center text-sm text-muted-foreground">
-            Don't have an account?{' '}
-            <Link
-              to="/register"
-              className="text-primary underline-offset-4 hover:underline"
-            >
-              Sign up
-            </Link>
-          </p>
-        ) : undefined
+        <div
+          className="min-h-5 text-center text-sm text-muted-foreground"
+          aria-live="polite"
+        >
+          {registration.data?.registrationEnabled === true ? (
+            <p>
+              {registration.data.inviteRequired
+                ? 'Have an invite?'
+                : "Don't have an account?"}{' '}
+              <Link
+                to="/register"
+                className="font-semibold text-foreground underline underline-offset-4"
+              >
+                Sign up
+              </Link>
+            </p>
+          ) : registration.data?.registrationEnabled === false ? (
+            <p>Sign-up is closed on this server.</p>
+          ) : registration.isError ? (
+            <RegistrationError retry={registration.refetch} />
+          ) : null}
+        </div>
       }
     >
-      {showSignUp && (
-        <div className="flex gap-2 rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
-          <Info className="h-4 w-4 shrink-0 mt-0.5" />
-          <p>
-            New here?{' '}
-            <Link
-              to="/register"
-              className="text-primary font-medium underline-offset-4 hover:underline"
-            >
-              Create an account
-            </Link>{' '}
-            to get started.
-          </p>
-        </div>
-      )}
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
           <p
@@ -89,7 +83,7 @@ export function Login() {
         <div>
           <label
             htmlFor="username"
-            className="mb-1 block text-sm font-medium text-foreground"
+            className="mb-2 block text-sm font-medium text-foreground"
           >
             Username
           </label>
@@ -98,7 +92,7 @@ export function Login() {
             type="text"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            className="bg-muted"
+            className="h-11 rounded-lg border-foreground/20 bg-transparent shadow-none focus-visible:ring-foreground"
             required
             autoComplete="username"
           />
@@ -106,7 +100,7 @@ export function Login() {
         <div>
           <label
             htmlFor="password"
-            className="mb-1 block text-sm font-medium text-foreground"
+            className="mb-2 block text-sm font-medium text-foreground"
           >
             Password
           </label>
@@ -114,12 +108,16 @@ export function Login() {
             id="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="bg-muted"
+            className="h-11 rounded-lg border-foreground/20 bg-transparent shadow-none focus-visible:ring-foreground"
             required
             autoComplete="current-password"
           />
         </div>
-        <Button type="submit" className="w-full" disabled={loading}>
+        <Button
+          type="submit"
+          className="h-11 w-full rounded-lg border-transparent bg-foreground text-background hover:bg-foreground/85"
+          disabled={loading}
+        >
           {loading ? 'Signing in...' : 'Sign in'}
         </Button>
       </form>

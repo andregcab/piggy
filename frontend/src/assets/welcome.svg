@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 220" fill="none">
+  <ellipse cx="166" cy="201" rx="125" ry="9" fill="#c97e58" opacity=".18"/>
+  <g stroke="#492833" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Tail, far ear and feet -->
+    <path d="M80 124c-27 8-36-22-20-22 15 0 9 29-19 17" stroke-width="4.5"/>
+    <path d="M207 81q15-26 32-26 7 1 1 40M125 163v29q0 6 6 6h11q6 0 7-6l4-27M226 165v27q0 6-6 6h-11q-6 0-7-6l-4-27" fill="#e4778c"/>
+    <!-- Bank -->
+    <path d="M72 130C72 85 114 63 167 63c55 0 92 26 98 66 4 28-11 45-42 56l-2 11q-1 6-7 6h-19q-6 0-7-6l-1-5q-24 3-49-1l-2 7q-1 5-7 5h-18q-6 0-7-6l-3-17q-29-16-29-49Z" fill="#ffa9b7"/>
+    <path d="M75 122c4 34 47 56 104 55 39-1 65-13 84-32-4 18-17 29-42 38l-2 12q0 5-5 5h-19q-5 0-5-5l-1-7q-27 5-53 0l-2 8q-1 4-6 4h-16q-6 0-6-5l-3-17q-34-19-28-56Z" stroke="none" fill="#f58b9e"/>
+    <path d="M98 99q7-10 20-14" stroke="#ffe3de" stroke-width="6"/>
+    <path d="M129 81q22-6 45-2" stroke-width="6"/>
+    <path d="M188 97q-9-19 0-40 4-8 12-3 15 9 21 27" fill="#ffa9b7"/>
+    <path d="M195 86q-2-11 2-20 8 5 13 17" stroke="none" fill="#e4778c"/>
+    <path d="M215 117c1 9 14 9 15 0" stroke-width="4"/>
+    <ellipse cx="211" cy="136" rx="11" ry="6" fill="#f6788a" stroke="none"/>
+    <rect x="243" y="117" width="35" height="32" rx="13" fill="#ff8fa2"/>
+    <path d="M256 130v6m11-6v6" stroke-width="4"/>
+    <!-- Coin -->
+    <g transform="rotate(-13 149 34)">
+      <circle cx="152" cy="35" r="24" fill="#ed9833"/>
+      <circle cx="148" cy="34" r="24" fill="#ffcd54"/>
+      <path d="M130 31q2-11 14-14" stroke="#fff0ac" stroke-width="4"/>
+      <path d="M154 27c-9-5-17 4-8 7l5 1c9 3 1 12-9 7m6-19v22" stroke-width="3"/>
+    </g>
+    <path d="M107 43l-8-6m17-5-4-10m73 17 9-7"/>
+    <!-- Glints -->
+    <path d="M63 47q2 14 13 16-11 2-13 16-2-14-13-16 11-2 13-16Zm220 23q2 12 12 14-10 1-12 14-2-13-12-14 10-2 12-14Z" stroke-width="2.5" fill="#ffcd54"/>
+    <path d="M300 49v10m-5-5h10M37 158v12m-6-6h12" stroke="#eb9372"/>
+    <g fill="#ffcd54" stroke-width="2.5">
+      <rect x="254" y="187" width="42" height="12" rx="5"/>
+      <rect x="250" y="178" width="42" height="11" rx="5"/>
+      <rect x="255" y="169" width="42" height="11" rx="5"/>
+    </g>
+  </g>
+</svg>

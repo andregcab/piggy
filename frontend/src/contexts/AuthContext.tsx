@@ -63,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       username: string,
       password: string,
       passwordConfirm: string,
+      inviteCode?: string,
     ) => {
       const res = await api<{ user: User; token: string }>(
         '/auth/register',
@@ -72,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             username,
             password,
             passwordConfirm,
+            inviteCode,
           }),
         },
       );

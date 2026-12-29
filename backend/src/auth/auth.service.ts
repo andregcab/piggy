@@ -10,7 +10,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_CATEGORIES } from '../categories/default-categories';
 import {
   REGISTRATION_CLOSED_MESSAGE,
-  registrationEnabled,
+  registrationConfig,
+  canManageInvites,
+  INVALID_INVITE_MESSAGE,
+  inviteHash,
 } from './registration';
 
 @Injectable()
@@ -20,16 +23,27 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async register(username: string, password: string) {
-    if (!registrationEnabled()) {
+  async register(username: string, password: string, inviteCode?: string) {
+    const config = registrationConfig();
+    if (!config.registrationEnabled) {
       throw new ForbiddenException(REGISTRATION_CLOSED_MESSAGE);
+    }
+    const codeHash = config.inviteRequired
+      ? inviteHash(inviteCode ?? '')
+      : null;
+    if (codeHash) {
+      const valid = await this.prisma.invite.findFirst({
+        where: { codeHash, expiresAt: { gt: new Date() } },
+        select: { id: true },
+      });
+      if (!valid) throw new ForbiddenException(INVALID_INVITE_MESSAGE);
     }
     const existing = await this.prisma.user.findUnique({ where: { username } });
     if (existing) {
       throw new ConflictException('Username already taken');
     }
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = await this.prisma.user.create({
+    const createUser = {
       data: {
         username,
         passwordHash,
@@ -49,7 +63,19 @@ export class AuthService {
         monthlyIncome: true,
         tokenVersion: true,
       },
-    });
+    } as const;
+    // Claim the code and create the account atomically. Concurrent attempts
+    // cannot reuse a code, and a failed insert leaves the invitation intact.
+    const user = codeHash
+      ? await this.prisma.$transaction(async (tx) => {
+          const claimed = await tx.invite.deleteMany({
+            where: { codeHash, expiresAt: { gt: new Date() } },
+          });
+          if (claimed.count !== 1)
+            throw new ForbiddenException(INVALID_INVITE_MESSAGE);
+          return tx.user.create(createUser);
+        })
+      : await this.prisma.user.create(createUser);
     const token = this.signToken(user);
     return {
       user: {
@@ -102,6 +128,7 @@ export class AuthService {
     }
     return {
       id: user.id,
+      ...(canManageInvites(user.id) && { canManageInvites: true }),
       username: user.username,
       monthlyIncome:
         user.monthlyIncome != null ? Number(user.monthlyIncome) : null,
@@ -150,6 +177,7 @@ export class AuthService {
     });
     return {
       id: user.id,
+      ...(canManageInvites(user.id) && { canManageInvites: true }),
       username: user.username,
       monthlyIncome:
         user.monthlyIncome != null ? Number(user.monthlyIncome) : null,

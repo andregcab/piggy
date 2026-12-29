@@ -1,10 +1,22 @@
-import { IsString, Matches, MinLength, Validate } from 'class-validator';
+import {
+  IsOptional,
+  MaxLength,
+  IsString,
+  Matches,
+  MinLength,
+  Validate,
+} from 'class-validator';
 import { IsPasswordMatching } from '../validators/password-match.validator';
 import { PASSWORD_REGEX } from '../constants/password';
 
 const USERNAME_REGEX = /^[a-zA-Z0-9._@+-]+$/;
 
 export class RegisterDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  inviteCode?: string;
+
   @IsString()
   @MinLength(1, { message: 'Username is required' })
   @Matches(USERNAME_REGEX, {

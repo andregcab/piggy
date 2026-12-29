@@ -44,7 +44,23 @@ cp backend/.env.example backend/.env
 | `CORS_ORIGIN` | No | Comma-separated allowed origins, e.g. `https://budget.home` |
 | `NODE_ENV` | No | Set to `production` for prod |
 | `REGISTRATION_ENABLED` | No | `false` closes sign-up (existing users still log in). Unset = open |
+| `REGISTRATION_MODE` | No | Set to `invite` to require a single-use code. Overrides `REGISTRATION_ENABLED`. |
+| `INVITE_OWNER_ID` | For invites | Existing owner's immutable User ID. In invite mode a missing ID closes registration. |
 | `AUTH_RATE_LIMIT` | No | `off` disables login/register rate limiting (tests, emergencies) |
+
+---
+
+### Invite-only registration
+
+Keep `REGISTRATION_ENABLED=false` so older images also block public registration.
+Set `REGISTRATION_MODE=invite` and `INVITE_OWNER_ID` on the API, run the migrations,
+and recreate the API container. Leave rate limiting enabled. To close registration
+completely, remove `REGISTRATION_MODE` and leave `REGISTRATION_ENABLED=false`.
+
+The owner can create and revoke invitations in **Settings → Invitations**. Copy the
+code when it appears and share it privately. Only its hash is stored. A code expires
+after 24 hours or one successful registration. The public request form only displays
+a local acknowledgment. It does not store or transmit the address or notify anyone.
 
 ---
 

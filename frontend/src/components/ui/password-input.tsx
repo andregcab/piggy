@@ -25,7 +25,7 @@ const PasswordInput = React.forwardRef<
         variant="ghost"
         size="icon"
         disabled={disabled}
-        className="absolute right-0 top-0 h-9 w-9 text-muted-foreground hover:text-foreground"
+        className="absolute right-0 top-1/2 -translate-y-1/2 h-9 w-9 text-muted-foreground hover:text-foreground"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? 'Hide password' : 'Show password'}
         aria-pressed={visible}

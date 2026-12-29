@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { InvitesController } from './invites.controller';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
@@ -23,7 +24,7 @@ import { clientIp } from './client-ip';
       errorMessage: 'Too many attempts. Please wait a minute and try again.',
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, InvitesController],
   providers: [AuthService, JwtStrategy],
   exports: [AuthService],
 })

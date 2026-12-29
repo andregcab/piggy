@@ -4,6 +4,7 @@ export type User = {
   id: string;
   username: string;
   monthlyIncome: number | null;
+  canManageInvites?: boolean;
 };
 
 export type AuthContextValue = {
@@ -15,6 +16,7 @@ export type AuthContextValue = {
     username: string,
     password: string,
     passwordConfirm: string,
+    inviteCode?: string,
   ) => Promise<void>;
   logout: () => void;
   setAuth: (user: User, token: string) => void;

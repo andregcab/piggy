@@ -37,10 +37,12 @@ describe('AuthController', () => {
         username: 'alice',
         password: 'Pass1234',
         passwordConfirm: 'Pass1234',
+        inviteCode: 'test-code',
       });
       expect(mockAuthService.register).toHaveBeenCalledWith(
         'alice',
         'Pass1234',
+        'test-code',
       );
     });
   });

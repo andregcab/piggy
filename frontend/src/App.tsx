@@ -10,6 +10,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Layout } from "@/components/Layout";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Login } from "@/pages/Login";
+import { RequestInvite } from "@/pages/RequestInvite";
 import { Register } from "@/pages/Register";
 import { Dashboard } from "@/pages/Dashboard";
 import { Accounts } from "@/pages/Accounts";
@@ -27,12 +28,13 @@ function App() {
       <ThemeProvider>
         <TooltipProvider delayDuration={300}>
         <BrowserRouter>
-          <DocumentTitle />
           <ScrollRestoration />
           <AuthProvider>
+            <DocumentTitle />
             <UserPreferencesProvider>
             <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/request-invite" element={<RequestInvite />} />
             <Route path="/register" element={<Register />} />
             <Route
               path="/"
