@@ -62,6 +62,43 @@ describe('accounts, transactions and analytics (e2e)', () => {
     expect((res.body as { total: number }).total).toBe(1);
   });
 
+  it('deletes only the previewed matches, protecting against stale counts', async () => {
+    const base = { date: '2026-11-05', amount: 8, description: 'Coffee' };
+    await addTx({ ...base, categoryId: cats.Groceries });
+    await addTx({ ...base, description: 'Tea', categoryId: cats.Groceries });
+    await addTx({ ...base, categoryId: cats.Travel });
+    const scope =
+      '/transactions?fromDate=2026-11-01&toDate=2026-11-30' +
+      '&search=coffee&categoryId=' +
+      cats.Groceries +
+      '&accountId=' +
+      accountId;
+    await alice.delete(scope + '&expectedCount=2').expect(409);
+    await alice.delete(scope + '&expectedCount=1').expect(200, { deleted: 1 });
+    expect((await alice.get('/transactions')).body).toMatchObject({ total: 2 });
+  });
+
+  it('reviews unassigned and Uncategorized rows in the chosen month, excluding omitted rows', async () => {
+    const row = { date: '2026-11-10', description: 'Other', amount: 1 };
+    await addTx(row);
+    await addTx({ ...row, categoryId: cats.Uncategorized });
+    await addTx({ ...row, categoryId: cats.Groceries });
+    await addTx({ ...row, date: '2026-10-31' });
+    const omitted = await addTx(row);
+    await alice
+      .patch('/transactions/' + omitted.id)
+      .send({ isExcluded: true })
+      .expect(200);
+    const q = '?fromDate=2026-11-01&toDate=2026-11-30&categoryId=uncategorized';
+    expect((await alice.get('/transactions' + q)).body).toMatchObject({
+      total: 2,
+    });
+    await alice
+      .delete('/transactions' + q + '&expectedCount=2')
+      .expect(200, { deleted: 2 });
+    expect((await alice.get('/transactions')).body).toMatchObject({ total: 3 });
+  });
+
   it('edits a transaction category', async () => {
     const tx = await addTx({
       date: '2026-11-05',

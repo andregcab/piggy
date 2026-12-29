@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { transactionsQueryString } from './transactions';
+import { describe, expect, it, vi } from 'vitest';
+import { api } from './client';
+import { deleteTransactionsByDateRange, transactionsQueryString } from './transactions';
 
 describe('transactionsQueryString', () => {
   it('sends every filter that is set, including the search text', () => {
@@ -28,4 +29,21 @@ describe('transactionsQueryString', () => {
   it('leaves out empty filters and blank search', () => {
     expect(transactionsQueryString({ search: '   ', page: 1 })).toBe('page=1');
   });
+});
+
+vi.mock('./client', () => ({ api: vi.fn() }));
+
+it('uses the same filter scope for the list and confirmed deletion', async () => {
+  const filters = {
+    accountId: 'a1',
+    categoryId: 'uncategorized',
+    search: ' tea & coffee ',
+    fromDate: '2026-12-01',
+    toDate: '2026-12-31',
+  };
+  await deleteTransactionsByDateRange({ filters, expectedCount: 2 });
+  expect(api).toHaveBeenCalledWith(
+    `/transactions?${transactionsQueryString(filters)}&expectedCount=2`,
+    { method: 'DELETE' },
+  );
 });

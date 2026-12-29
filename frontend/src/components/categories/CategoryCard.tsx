@@ -55,7 +55,7 @@ export function CategoryCard({
 
   if (isEditing) {
     return (
-      <article className="rounded-lg border border-border bg-card p-4 shadow-sm">
+      <article className="py-4 first:pt-0 last:pb-0">
         <form
           id={`edit-form-mobile-${category.id}`}
           onSubmit={onEditSave}
@@ -142,10 +142,10 @@ export function CategoryCard({
   }
 
   return (
-    <article className="rounded-lg border border-border bg-card p-4 shadow-sm">
+    <article className="py-4 first:pt-0 last:pb-0">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1.5">
-          <h3 className="font-semibold">{category.name}</h3>
+          <h3 className="break-words font-semibold">{category.name}</h3>
           <dl className="space-y-0.5 text-sm text-muted-foreground">
             <div>
               <span className="font-medium text-foreground">
@@ -157,13 +157,7 @@ export function CategoryCard({
                   ? 'Set amount'
                   : 'Set budget'}
             </div>
-            <div>
-              <span className="font-medium text-foreground">
-                Fixed:{' '}
-              </span>
-              {category.isFixed ? 'Yes' : '—'}
-            </div>
-            <div>
+            <div className="break-words">
               <span className="font-medium text-foreground">
                 Keywords:{' '}
               </span>

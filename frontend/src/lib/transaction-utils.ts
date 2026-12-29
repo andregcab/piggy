@@ -1,17 +1,15 @@
-/** Format amount for display (handles negative as parentheses) */
-export function formatAmount(amountStr: string): string {
-  const n = parseFloat(amountStr);
-  return n >= 0 ? amountStr : `(${Math.abs(n).toFixed(2)})`;
-}
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
-/** Format a positive money value as $X.XX */
 export function formatCurrency(value: number): string {
-  return `$${value.toFixed(2)}`;
+  return usd.format(value).replace('-', '−');
 }
 
-/** Format a negative money value as (X.XX) for display */
+export function formatAmount(amountStr: string): string {
+  return formatCurrency(Number(amountStr));
+}
+
 export function formatSignedCurrency(value: number): string {
-  return `(${Math.abs(value).toFixed(2)})`;
+  return formatCurrency(-Math.abs(value));
 }
 
 /** Transaction-like shape for amount display (amount and optional myShare) */
@@ -117,8 +115,8 @@ export function categoryUpdateBody(
   return (currentId ?? null) === nextId ? null : { categoryId: nextId };
 }
 
-/** For split rows, which show only my share: the full amount, e.g. "of 120.00". */
+/** For split rows, which show only my share: the full amount, e.g. "of $120.00". */
 export function splitTotalHint(transaction: TransactionAmountDisplay): string | null {
   if (!transaction.myShare) return null;
-  return `of ${Math.abs(parseFloat(transaction.amount)).toFixed(2)}`;
+  return `of ${formatCurrency(Math.abs(parseFloat(transaction.amount)))}`;
 }

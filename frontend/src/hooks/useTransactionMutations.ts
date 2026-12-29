@@ -5,7 +5,6 @@ import {
   createTransaction,
   deleteTransactionsByDateRange,
 } from '@/api/transactions';
-import type { TransactionRow, TransactionsResponse } from '@/types';
 import { toast } from 'sonner';
 import { getMutationErrorMessage } from '@/lib/error-utils';
 
@@ -23,41 +22,12 @@ export function useTransactionMutations() {
       body,
     }: {
       id: string;
-      body: {
-        date?: string;
-        description?: string;
-        categoryId?: string | null;
-        notes?: string | null;
-        isExcluded?: boolean;
-        amount?: number;
-        myShare?: number | null;
-      };
-      /** When true, list order / pagination may change; refetch transactions. */
-      dateChanged?: boolean;
+      body: Parameters<typeof updateTransaction>[1];
     }) => updateTransaction(id, body),
-    onSuccess: (updated: TransactionRow, variables) => {
-      if (variables.dateChanged) {
-        queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      } else {
-        queryClient.setQueriesData<TransactionsResponse>(
-          { queryKey: ['transactions'] },
-          (old) => {
-            if (!old?.items) return old;
-            return {
-              ...old,
-              items: old.items.map((t) =>
-                t.id === updated.id ? updated : t,
-              ),
-            };
-          },
-        );
-      }
-      queryClient.invalidateQueries({ queryKey: ['analytics'] });
-    },
+    // Category, amount, split and omission edits can change membership or totals.
+    onSuccess: invalidate,
     onError: (err) => {
-      toast.error(
-        getMutationErrorMessage(err, 'Failed to update transaction'),
-      );
+      toast.error(getMutationErrorMessage(err, 'Failed to update transaction'));
     },
   });
 
@@ -65,27 +35,19 @@ export function useTransactionMutations() {
     mutationFn: deleteTransaction,
     onSuccess: invalidate,
     onError: (err) => {
-      toast.error(
-        getMutationErrorMessage(err, 'Failed to delete transaction'),
-      );
+      toast.error(getMutationErrorMessage(err, 'Failed to delete transaction'));
     },
   });
 
   const deleteMonthMutation = useMutation({
-    mutationFn: ({
-      from,
-      to,
-      accountId,
-    }: {
-      from: string;
-      to: string;
-      accountId?: string;
-    }) => deleteTransactionsByDateRange(from, to, accountId),
-    onSuccess: invalidate,
+    mutationFn: deleteTransactionsByDateRange,
+    onSuccess: ({ deleted }) => {
+      invalidate();
+      toast.success(`Deleted ${deleted} transaction${deleted === 1 ? '' : 's'}.`);
+    },
     onError: (err) => {
-      toast.error(
-        getMutationErrorMessage(err, 'Failed to delete transactions'),
-      );
+      invalidate();
+      toast.error(getMutationErrorMessage(err, 'Failed to delete transactions'));
     },
   });
 
@@ -93,9 +55,7 @@ export function useTransactionMutations() {
     mutationFn: createTransaction,
     onSuccess: invalidate,
     onError: (err) => {
-      toast.error(
-        getMutationErrorMessage(err, 'Failed to add transaction'),
-      );
+      toast.error(getMutationErrorMessage(err, 'Failed to add transaction'));
     },
   });
 

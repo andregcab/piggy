@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from './prisma.service';
 
@@ -32,3 +33,12 @@ export async function assertOwnCategory(
     throw new BadRequestException('Category not found');
   }
 }
+
+/** The dashboard count and the transaction review queue must agree. */
+export const needsReview: Prisma.TransactionWhereInput = {
+  isExcluded: false,
+  OR: [
+    { categoryId: null },
+    { category: { name: { equals: 'Uncategorized', mode: 'insensitive' } } },
+  ],
+};

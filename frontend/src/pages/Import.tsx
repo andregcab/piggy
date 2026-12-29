@@ -1,17 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { FileUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { apiUpload } from '@/api/client';
 import { getImportJobs } from '@/api/imports';
 import { useAccounts } from '@/hooks/useAccounts';
 import type { ImportResult } from '@/types';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Combobox } from '@/components/ui/combobox';
 import { cn } from '@/lib/utils';
@@ -35,7 +32,7 @@ export function Import() {
   const [lastResult, setLastResult] = useState<ImportResult | null>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
 
-  const { data: accounts = [] } = useAccounts();
+  const { data: accounts = [], isLoading: loadingAccounts } = useAccounts();
   const { data: jobs = [] } = useQuery({
     queryKey: ['imports'],
     queryFn: getImportJobs,
@@ -95,18 +92,22 @@ export function Import() {
   }, []);
 
   return (
-    <div>
+    <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-semibold">Import CSV</h1>
-      <p className="text-muted-foreground mt-1">
-        Upload your bank&apos;s CSV export (Date, Description and Amount
-        columns). Overlapping exports are fine: transactions this account
-        already has are skipped, so you can import the whole month again.
+      <p className="mt-1 text-sm text-muted-foreground">
+        Use a bank export with Date, Description and Amount columns. Piggy skips
+        duplicates.
       </p>
-      <Card className="mt-4">
-        <CardHeader>
-          <CardTitle>Upload</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <Card className="mt-5">
+        <CardContent className="space-y-5 pt-5">
+          {!loadingAccounts && !accounts.length && (
+            <p className="text-sm">
+              <Link className="font-medium underline" to="/accounts">
+                Add an account
+              </Link>{' '}
+              before importing your first file.
+            </p>
+          )}
           <div className="grid gap-2">
             <Label htmlFor="import-account">Account</Label>
             <Combobox
@@ -123,68 +124,47 @@ export function Import() {
             />
           </div>
           <div className="grid gap-2">
-            <Label>CSV file</Label>
             <div
               onDrop={handleDrop}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               className={cn(
-                'border-2 border-dashed rounded-lg p-8 text-center transition-colors',
-                dragOver
-                  ? 'border-primary bg-primary/5'
-                  : 'border-muted-foreground/25',
+                'border-2 border-dashed rounded-xl text-center transition-colors focus-within:ring-2 focus-within:ring-ring',
+                dragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/25',
                 file ? 'bg-muted/50' : '',
               )}
             >
               <input
                 type="file"
                 accept=".csv"
-                className="hidden"
+                className="sr-only"
                 id="csv-file"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  e.target.value = '';
+                }}
               />
               <label
                 htmlFor="csv-file"
-                className="cursor-pointer block"
-                onDrop={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleDrop(e);
-                }}
-                onDragOver={handleDragOver}
+                className="flex cursor-pointer flex-col items-center gap-3 rounded-xl bg-muted/40 px-5 py-12 hover:bg-muted"
               >
-                {file ? (
-                  <p className="font-medium">{file.name}</p>
-                ) : (
-                  <p className="text-muted-foreground">
-                    Drag and drop a CSV here, or click to choose.
-                  </p>
-                )}
+                <FileUp className="size-8 text-primary" aria-hidden />
+                <span className="max-w-full break-words font-semibold">
+                  {file?.name ?? 'Choose a CSV file'}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {file ? 'Choose a different file' : 'or drop it here'}
+                </span>
               </label>
             </div>
           </div>
-          <div className="space-y-2">
-            <Button
-              disabled={
-                !effectiveAccountId ||
-                !file ||
-                uploadMutation.isPending
-              }
-              onClick={() => uploadMutation.mutate()}
-            >
-              {uploadMutation.isPending ? 'Importing...' : 'Import'}
-            </Button>
-            {!uploadMutation.isPending &&
-              (!effectiveAccountId || !file) && (
-                <p className="text-sm text-muted-foreground">
-                  {!effectiveAccountId && !file
-                    ? 'Select an account and choose a CSV file to import.'
-                    : !effectiveAccountId
-                      ? 'Select an account to import into.'
-                      : 'Choose a CSV file to import.'}
-                </p>
-              )}
-          </div>
+          <Button
+            disabled={!effectiveAccountId || !file || uploadMutation.isPending}
+            className="h-10 w-full"
+            onClick={() => uploadMutation.mutate()}
+          >
+            {uploadMutation.isPending ? 'Importing…' : 'Import transactions'}
+          </Button>
           {uploadMutation.error && (
             <p
               id="import-error"
@@ -209,8 +189,8 @@ export function Import() {
           {lastResult.possibleDuplicates.length > 0 && (
             <CardContent className="space-y-2">
               <p className="text-sm text-muted-foreground">
-                These new rows may be pending charges you already added by
-                hand. If so, delete one of each pair in Transactions.
+                These new rows may be pending charges you already added by hand. If so,
+                delete one of each pair in Transactions.
               </p>
               <ul className="space-y-1 text-sm">
                 {lastResult.possibleDuplicates.map(({ imported, existing }) => (
@@ -239,43 +219,73 @@ export function Import() {
             <CardTitle>Recent imports</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Account</TableHead>
-                  <TableHead>File</TableHead>
-                  <TableHead className="text-right">New</TableHead>
-                  <TableHead className="text-right">Already in piggy</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {jobs.slice(0, 10).map(importJobRow).map((job) => (
-                  <TableRow key={job.id}>
-                    <TableCell>{formatDateToMMDDYY(job.date)}</TableCell>
-                    <TableCell>{job.account}</TableCell>
-                    <TableCell className="max-w-[16rem] truncate" title={job.filename}>
-                      {job.filename}
-                      {job.failed && (
-                        <span className="ml-2 text-destructive">failed</span>
-                      )}
-                      {job.possibleDuplicates > 0 && (
-                        <span className="ml-2 text-muted-foreground">
-                          {job.possibleDuplicates} possible duplicate
-                          {job.possibleDuplicates === 1 ? '' : 's'}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {job.imported}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {job.skipped}
-                    </TableCell>
-                  </TableRow>
+            <ul className="divide-y sm:hidden">
+              {jobs
+                .slice(0, 10)
+                .map(importJobRow)
+                .map((job) => (
+                  <li key={job.id} className="py-3 text-sm">
+                    <p className="break-words font-medium">{job.filename}</p>
+                    <p className="text-muted-foreground">
+                      {job.account} · {formatDateToMMDDYY(job.date)}
+                    </p>
+                    {job.failed ? (
+                      <p className="text-destructive">Import failed</p>
+                    ) : (
+                      <p>
+                        {job.imported} new · {job.skipped} skipped
+                        {job.possibleDuplicates > 0 &&
+                          ` · ${job.possibleDuplicates} possible duplicates`}
+                      </p>
+                    )}
+                  </li>
                 ))}
-              </TableBody>
-            </Table>
+            </ul>
+            <div className="hidden sm:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Account</TableHead>
+                    <TableHead>File</TableHead>
+                    <TableHead className="text-right">New</TableHead>
+                    <TableHead className="text-right">Already in piggy</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {jobs
+                    .slice(0, 10)
+                    .map(importJobRow)
+                    .map((job) => (
+                      <TableRow key={job.id}>
+                        <TableCell>{formatDateToMMDDYY(job.date)}</TableCell>
+                        <TableCell>{job.account}</TableCell>
+                        <TableCell
+                          className="max-w-[16rem] truncate"
+                          title={job.filename}
+                        >
+                          {job.filename}
+                          {job.failed && (
+                            <span className="ml-2 text-destructive">failed</span>
+                          )}
+                          {job.possibleDuplicates > 0 && (
+                            <span className="ml-2 text-muted-foreground">
+                              {job.possibleDuplicates} possible duplicate
+                              {job.possibleDuplicates === 1 ? '' : 's'}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {job.imported}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {job.skipped}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       )}

@@ -60,7 +60,7 @@ export function Invites() {
   }
 
   return (
-    <Card className="mt-4 max-w-md">
+    <Card className="min-w-0">
       <CardHeader>
         <CardTitle>Invitations</CardTitle>
       </CardHeader>

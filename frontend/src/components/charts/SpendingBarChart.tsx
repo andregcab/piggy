@@ -51,7 +51,7 @@ export function SpendingBarChart({
           callback: (_value: unknown, index: number) => {
             const label = data.labels?.[index];
             if (typeof label !== 'string') return String(label ?? '');
-            return label.length > 10
+            return (data.labels?.length ?? 0) > 6 && label.length > 10
               ? `${label.slice(0, 9)}…`
               : label;
           },

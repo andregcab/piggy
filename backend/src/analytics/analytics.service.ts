@@ -1,3 +1,4 @@
+import { needsReview } from '../prisma/prisma-helpers';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -159,15 +160,7 @@ export class AnalyticsService {
           where: {
             userId,
             date: { gte: start, lte: end },
-            isExcluded: false,
-            OR: [
-              { categoryId: null },
-              {
-                category: {
-                  name: { equals: 'Uncategorized', mode: 'insensitive' },
-                },
-              },
-            ],
+            ...needsReview,
           },
         }),
         this.prisma.transaction.aggregate({

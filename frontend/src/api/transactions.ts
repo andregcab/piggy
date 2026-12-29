@@ -32,9 +32,7 @@ export function transactionsQueryString(params: TransactionQuery): string {
 export async function getTransactions(
   params: TransactionQuery,
 ): Promise<TransactionsResponse> {
-  return api<TransactionsResponse>(
-    `/transactions?${transactionsQueryString(params)}`,
-  );
+  return api<TransactionsResponse>(`/transactions?${transactionsQueryString(params)}`);
 }
 
 export async function updateTransaction(
@@ -76,13 +74,23 @@ export async function createTransaction(body: {
   });
 }
 
-export async function deleteTransactionsByDateRange(
-  fromDate: string,
-  toDate: string,
-  accountId?: string,
-) {
-  const sp = new URLSearchParams({ fromDate, toDate });
-  if (accountId) sp.set('accountId', accountId);
+export type TransactionScope = Pick<
+  TransactionQuery,
+  'search' | 'accountId' | 'categoryId'
+> & {
+  fromDate: string;
+  toDate: string;
+};
+
+export async function deleteTransactionsByDateRange({
+  filters,
+  expectedCount,
+}: {
+  filters: TransactionScope;
+  expectedCount: number;
+}) {
+  const sp = new URLSearchParams(transactionsQueryString(filters));
+  sp.set('expectedCount', String(expectedCount));
   return api<{ deleted: number }>(`/transactions?${sp}`, { method: 'DELETE' });
 }
 

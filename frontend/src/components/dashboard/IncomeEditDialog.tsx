@@ -27,6 +27,7 @@ type IncomeEditDialogProps = {
   year: number;
   month: number;
   monthName: string;
+  totalIncome: number;
   defaultIncome: number;
   hasOverride: boolean;
   overrideAmount: number | null;
@@ -37,6 +38,7 @@ export function IncomeEditDialog({
   year,
   month,
   monthName,
+  totalIncome,
   defaultIncome,
   hasOverride,
   overrideAmount,
@@ -146,8 +148,6 @@ export function IncomeEditDialog({
     });
   };
 
-  const income = (hasOverride ? overrideAmount : defaultIncome) ?? 0;
-
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -156,13 +156,10 @@ export function IncomeEditDialog({
             type="button"
             variant="ghost"
             size="sm"
-            className={`h-auto min-w-0 p-0 font-mono text-sm tabular-nums ${
-              hasOverride
-                ? 'text-primary'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className="h-auto gap-1 p-0 text-sm font-semibold tabular-nums"
+            aria-label={`Edit income, total ${formatCurrency(totalIncome)}`}
           >
-            {formatCurrency(income)}
+            {formatCurrency(totalIncome)}
             <Pencil className="ml-1 h-3.5 w-3.5 opacity-70" />
           </Button>
         </DialogTrigger>

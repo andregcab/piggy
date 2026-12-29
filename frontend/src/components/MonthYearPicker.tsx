@@ -10,8 +10,7 @@ import { Button } from '@/components/ui/button';
 interface MonthYearPickerProps {
   year: number;
   month: number;
-  onYearChange: (year: number) => void;
-  onMonthChange: (month: number) => void;
+  onChange: (year: number, month: number) => void;
   currentYear: number;
   currentMonth: number;
   onJumpToCurrent?: () => void;
@@ -20,19 +19,13 @@ interface MonthYearPickerProps {
 export function MonthYearPicker({
   year,
   month,
-  onYearChange,
-  onMonthChange,
+  onChange,
   currentYear,
   currentMonth,
   onJumpToCurrent,
 }: MonthYearPickerProps) {
-  const isViewingCurrent =
-    year === currentYear && month === currentMonth;
-  const availableYears = [
-    currentYear,
-    currentYear - 1,
-    currentYear - 2,
-  ];
+  const isViewingCurrent = year === currentYear && month === currentMonth;
+  const availableYears = [currentYear, currentYear - 1, currentYear - 2];
   const availableMonths =
     year === currentYear
       ? Array.from({ length: currentMonth }, (_, i) => i + 1)
@@ -40,18 +33,20 @@ export function MonthYearPicker({
 
   const handleYearChange = (v: string) => {
     const newYear = parseInt(v, 10);
-    onYearChange(newYear);
     const maxMonth = newYear === currentYear ? currentMonth : 12;
-    if (month > maxMonth) onMonthChange(maxMonth);
+    onChange(newYear, Math.min(month, maxMonth));
   };
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select
         value={String(month)}
-        onValueChange={(v) => onMonthChange(parseInt(v, 10))}
+        onValueChange={(v) => onChange(year, parseInt(v, 10))}
       >
-        <SelectTrigger className="h-9 w-full sm:w-[140px] bg-background text-foreground">
+        <SelectTrigger
+          aria-label="Month"
+          className="h-10 w-[135px] rounded-xl bg-card shadow-none"
+        >
           <SelectValue placeholder="Month" />
         </SelectTrigger>
         <SelectContent>
@@ -65,7 +60,10 @@ export function MonthYearPicker({
         </SelectContent>
       </Select>
       <Select value={String(year)} onValueChange={handleYearChange}>
-        <SelectTrigger className="h-9 w-full sm:w-[100px] bg-background text-foreground">
+        <SelectTrigger
+          aria-label="Year"
+          className="h-10 w-[94px] rounded-xl bg-card shadow-none"
+        >
           <SelectValue placeholder="Year" />
         </SelectTrigger>
         <SelectContent>

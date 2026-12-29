@@ -129,15 +129,17 @@ export class TransactionsController {
     @Query('fromDate') fromDate: string,
     @Query('toDate') toDate: string,
     @Query('accountId') accountId?: string,
+    @Query('categoryId') categoryId?: string,
+    @Query('search') search?: string,
+    @Query('expectedCount') expectedCount?: string,
   ) {
     if (!fromDate || !toDate) {
       throw new BadRequestException('fromDate and toDate are required');
     }
     return this.transactionsService.removeByDateRange(
       user.id,
-      fromDate,
-      toDate,
-      accountId,
+      { fromDate, toDate, accountId, categoryId, search },
+      expectedCount === undefined ? undefined : Number(expectedCount),
     );
   }
 }

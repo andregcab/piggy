@@ -10,12 +10,12 @@ import {
 } from './transaction-utils';
 
 describe('formatAmount', () => {
-  it('returns positive amount as-is', () => {
-    expect(formatAmount('123.45')).toBe('123.45');
+  it('returns positive amounts in dollars', () => {
+    expect(formatAmount('123.45')).toBe('$123.45');
   });
 
-  it('formats negative amount in parentheses', () => {
-    expect(formatAmount('-50.00')).toBe('(50.00)');
+  it('formats negative amount with a minus sign', () => {
+    expect(formatAmount('-50.00')).toBe('−$50.00');
   });
 });
 
@@ -25,17 +25,18 @@ describe('formatCurrency', () => {
   });
 
   it('formats zero', () => {
+    expect(formatCurrency(1250)).toBe('$1,250.00');
     expect(formatCurrency(0)).toBe('$0.00');
   });
 });
 
 describe('formatSignedCurrency', () => {
-  it('formats negative value as (X.XX)', () => {
-    expect(formatSignedCurrency(-50.5)).toBe('(50.50)');
+  it('formats negative value as −$X.XX', () => {
+    expect(formatSignedCurrency(-50.5)).toBe('−$50.50');
   });
 
   it('uses absolute value for display', () => {
-    expect(formatSignedCurrency(-100)).toBe('(100.00)');
+    expect(formatSignedCurrency(-100)).toBe('−$100.00');
   });
 });
 
@@ -43,13 +44,13 @@ describe('formatTransactionAmount', () => {
   it('returns full amount when no myShare', () => {
     expect(
       formatTransactionAmount({ amount: '100.00', myShare: null }),
-    ).toBe('100.00');
+    ).toBe('$100.00');
   });
 
   it('returns my share for negative amount when myShare set', () => {
     expect(
       formatTransactionAmount({ amount: '-80.00', myShare: '40.00' }),
-    ).toBe('(40.00)');
+    ).toBe('−$40.00');
   });
 
   it('returns my share for positive amount when myShare set', () => {
@@ -103,8 +104,8 @@ describe('categoryUpdateBody', () => {
 
 describe('splitTotalHint', () => {
   it('names the full amount when only my share is shown', () => {
-    expect(splitTotalHint({ amount: '-120.00', myShare: '-60.00' })).toBe('of 120.00');
-    expect(splitTotalHint({ amount: '-80.40', myShare: '-40.20' })).toBe('of 80.40');
+    expect(splitTotalHint({ amount: '-120.00', myShare: '-60.00' })).toBe('of $120.00');
+    expect(splitTotalHint({ amount: '-80.40', myShare: '-40.20' })).toBe('of $80.40');
   });
 
   it('is empty when the row is not split', () => {

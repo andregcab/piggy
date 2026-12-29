@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  getTransactions,
-  getMonthRangeFor,
-} from '@/api/transactions';
+import { getTransactions, getMonthRangeFor } from '@/api/transactions';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 
 export function useTransactions() {
@@ -12,32 +10,37 @@ export function useTransactions() {
     setTransactionsPerPage,
     transactionsSortOrder: sortOrder,
     setTransactionsSortOrder: setTransactionsSortOrderPref,
-    dashboardMonth,
     transactionsFromDate,
     transactionsToDate,
     setTransactionsDateRange,
   } = useUserPreferences();
 
-  const { fromDate, toDate } = useMemo(() => {
-    if (transactionsFromDate || transactionsToDate) {
-      return {
-        fromDate: transactionsFromDate,
-        toDate: transactionsToDate,
-      };
-    }
-    if (dashboardMonth) {
-      const { from, to } = getMonthRangeFor(
-        dashboardMonth.year,
-        dashboardMonth.month,
-      );
-      return { fromDate: from, toDate: to };
-    }
-    return { fromDate: '', toDate: '' };
-  }, [transactionsFromDate, transactionsToDate, dashboardMonth]);
-
-  const [accountId, setAccountId] = useState<string>('');
-  const [categoryId, setCategoryId] = useState<string>('');
+  const [params, setParams] = useSearchParams();
+  const review = params.get('review');
+  const reviewRange =
+    review && /^\d{4}-(0[1-9]|1[0-2])$/.test(review)
+      ? getMonthRangeFor(Number(review.slice(0, 4)), Number(review.slice(5)))
+      : null;
+  const fromDate = reviewRange?.from ?? transactionsFromDate;
+  const toDate = reviewRange?.to ?? transactionsToDate;
+  const [accountId, selectAccount] = useState('');
+  const [category, selectCategory] = useState('');
+  const categoryId = reviewRange ? 'uncategorized' : category;
   const [page, setPage] = useState(1);
+
+  function setAccountId(id: string) {
+    selectAccount(id);
+    setPage(1);
+  }
+
+  function setCategoryId(id: string) {
+    if (reviewRange) {
+      setTransactionsDateRange(fromDate, toDate);
+      setParams({}, { replace: true });
+    }
+    selectCategory(id);
+    setPage(1);
+  }
 
   const [search, setSearchText] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -52,49 +55,30 @@ export function useTransactions() {
   const setSortOrder = (
     next: 'asc' | 'desc' | ((prev: 'asc' | 'desc') => 'asc' | 'desc'),
   ) => {
-    const resolved =
-      typeof next === 'function' ? next(sortOrder) : next;
+    const resolved = typeof next === 'function' ? next(sortOrder) : next;
     setTransactionsSortOrderPref(resolved);
     setPage(1);
   };
 
-  const setFromDate = (v: string) => {
-    setTransactionsDateRange(v, toDate);
-    setPage(1);
-  };
-  const setToDate = (v: string) => {
-    setTransactionsDateRange(fromDate, v);
-    setPage(1);
-  };
-  const setMonth = (year: number, month: number) => {
-    const { from, to } = getMonthRangeFor(year, month);
+  function setRange(from: string, to: string) {
+    if (reviewRange) {
+      selectCategory('uncategorized');
+      setParams({}, { replace: true });
+    }
     setTransactionsDateRange(from, to);
     setPage(1);
+  }
+  const setFromDate = (value: string) => setRange(value, toDate);
+  const setToDate = (value: string) => setRange(fromDate, value);
+  const setMonth = (year: number, month: number) => {
+    const { from, to } = getMonthRangeFor(year, month);
+    setRange(from, to);
   };
 
-  const { data, isLoading } = useQuery({
-    queryKey: [
-      'transactions',
-      debouncedSearch,
-      accountId,
-      categoryId,
-      fromDate,
-      toDate,
-      page,
-      limit,
-      sortOrder,
-    ],
-    queryFn: () =>
-      getTransactions({
-        search: debouncedSearch || undefined,
-        accountId: accountId || undefined,
-        categoryId: categoryId || undefined,
-        fromDate: fromDate || undefined,
-        toDate: toDate || undefined,
-        page,
-        limit,
-        sortOrder,
-      }),
+  const filters = { search: debouncedSearch, accountId, categoryId, fromDate, toDate };
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['transactions', filters, page, limit, sortOrder],
+    queryFn: () => getTransactions({ ...filters, page, limit, sortOrder }),
   });
 
   const handleLimitChange = (next: 25 | 50 | 100 | 250) => {
@@ -107,7 +91,15 @@ export function useTransactions() {
   const items = data?.items ?? [];
   const totalPages = Math.ceil(total / limit);
 
+  // Editing or removing the last match on a page can shrink the result set.
+  if (data && page > Math.max(1, totalPages)) setPage(Math.max(1, totalPages));
+
   return {
+    filters,
+    searchPending: debouncedSearch !== search.trim(),
+    isError,
+    refetch,
+    clearDates: () => setRange('', ''),
     accountId,
     setAccountId,
     categoryId,

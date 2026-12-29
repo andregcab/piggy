@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,7 +11,7 @@ import {
 } from '../imports/category-matcher';
 import { decimalToString } from '../prisma/decimal-utils';
 import { toCsv } from './transactions-csv';
-import { assertOwnCategory } from '../prisma/prisma-helpers';
+import { assertOwnCategory, needsReview } from '../prisma/prisma-helpers';
 import {
   loadMerchantRules,
   ruleCategory,
@@ -61,14 +62,16 @@ export interface TransactionFilters {
 export class TransactionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Where-clause for the list filters, shared by the list and the CSV export. */
+  /** Where-clause for the list filters, shared by list, export and range deletion. */
   private filterWhere(
     userId: string,
     filters: TransactionFilters,
   ): Prisma.TransactionWhereInput {
     const where: Prisma.TransactionWhereInput = { userId };
     if (filters.accountId) where.accountId = filters.accountId;
-    if (filters.categoryId) where.categoryId = filters.categoryId;
+    if (filters.categoryId === 'uncategorized')
+      Object.assign(where, needsReview);
+    else if (filters.categoryId) where.categoryId = filters.categoryId;
     const date = dateRangeFilter(filters.fromDate, filters.toDate);
     if (date) where.date = date;
     const search = filters.search?.trim();
@@ -224,18 +227,19 @@ export class TransactionsService {
 
   async removeByDateRange(
     userId: string,
-    fromDate: string,
-    toDate: string,
-    accountId?: string,
+    filters: TransactionFilters & { fromDate: string; toDate: string },
+    expectedCount?: number,
   ) {
-    const result = await this.prisma.transaction.deleteMany({
-      where: {
-        userId,
-        ...(accountId && { accountId }),
-        date: dateRangeFilter(fromDate, toDate),
-      },
+    const where = this.filterWhere(userId, filters);
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.transaction.deleteMany({ where });
+      if (expectedCount !== undefined && count !== expectedCount) {
+        throw new ConflictException(
+          'The matching count changed. Nothing was deleted. Review the list and try again.',
+        );
+      }
+      return { deleted: count };
     });
-    return { deleted: result.count };
   }
 
   /**

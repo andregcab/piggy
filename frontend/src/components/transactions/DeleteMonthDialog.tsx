@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, type UseMutationResult } from '@tanstack/react-query';
+import type { useTransactionMutations } from '@/hooks/useTransactionMutations';
 import {
   Dialog,
   DialogContent,
@@ -10,49 +10,33 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { getTransactions } from '@/api/transactions';
+import type { TransactionScope } from '@/api/transactions';
 import { confirmPhraseMatches, deleteRangeSummary } from '@/lib/delete-guard';
 
 type DeleteMonthDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  deleteMonthMutation: UseMutationResult<
-    unknown,
-    Error,
-    { from: string; to: string; accountId?: string },
-    unknown
-  >;
-  /** The date range and account shown on the page; category and search filters don't apply. */
-  fromDate: string;
-  toDate: string;
-  accountId: string;
+  deleteMonthMutation: ReturnType<
+    typeof useTransactionMutations
+  >['deleteMonthMutation'];
+  filters: TransactionScope;
   accountName: string | null;
+  categoryName: string | undefined;
+  count: number;
 };
 
-/** Deletes every transaction in the shown date range (and account), after typing "delete". */
 export function DeleteMonthDialog({
   open,
   onOpenChange,
   deleteMonthMutation,
-  fromDate,
-  toDate,
-  accountId,
+  filters,
   accountName,
+  categoryName,
+  count,
 }: DeleteMonthDialogProps) {
   const [phrase, setPhrase] = useState('');
+  const { fromDate, toDate } = filters;
   const hasRange = Boolean(fromDate && toDate);
-  const { data } = useQuery({
-    queryKey: ['transactions', 'delete-scope', fromDate, toDate, accountId],
-    queryFn: () =>
-      getTransactions({
-        fromDate,
-        toDate,
-        accountId: accountId || undefined,
-        limit: 1,
-      }),
-    enabled: open && hasRange,
-  });
-  const count = data?.total;
 
   const close = (next: boolean) => {
     if (!next) setPhrase('');
@@ -61,7 +45,7 @@ export function DeleteMonthDialog({
 
   const handleDelete = () => {
     deleteMonthMutation.mutate(
-      { from: fromDate, to: toDate, accountId: accountId || undefined },
+      { filters, expectedCount: count },
       { onSuccess: () => close(false) },
     );
   };
@@ -71,20 +55,24 @@ export function DeleteMonthDialog({
       <DialogContent className="border-destructive/50 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-destructive">
-            Delete these dates
+            Delete matching transactions
           </DialogTitle>
         </DialogHeader>
         {!hasRange ? (
-          <p className="text-sm text-muted-foreground">
-            Pick a date range first.
-          </p>
+          <p className="text-sm text-muted-foreground">Pick a date range first.</p>
         ) : (
           <div className="space-y-3">
             <p className="text-sm">
-              {count === undefined
-                ? 'Counting transactions…'
-                : deleteRangeSummary({ count, accountName, fromDate, toDate })}{' '}
-              <span className="text-muted-foreground">This cannot be undone.</span>
+              {deleteRangeSummary({ count, accountName, fromDate, toDate })}
+            </p>
+            {filters.categoryId && (
+              <p className="text-sm">Category: {categoryName ?? 'Selected category'}</p>
+            )}
+            {filters.search && (
+              <p className="break-words text-sm">Search: “{filters.search}”</p>
+            )}
+            <p className="text-sm text-muted-foreground">
+              This includes all matching pages and cannot be undone.
             </p>
             <div className="grid gap-2">
               <Label htmlFor="delete-confirm">Type delete to confirm</Label>

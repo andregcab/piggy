@@ -1,71 +1,21 @@
-import type { TransactionRow } from '@/types';
 import { displayMerchant } from '@/lib/merchant-name';
-import { useMerchantRuleOffer } from '@/hooks/useMerchantRuleOffer';
-import type { Category } from '@/types';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Combobox } from '@/components/ui/combobox';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Check, Pencil, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { categoryUpdateBody,
+import {
   formatAmount,
   formatDateToMMDDYY,
   formatTransactionAmount,
   formatTransactionDateDisplay,
-  getMyShareDisplay,
   parseMMDDYYToISO,
   splitTotalHint,
 } from '@/lib/transaction-utils';
-import type { UseMutationResult } from '@tanstack/react-query';
-
-type UpdateMutation = UseMutationResult<
-  unknown,
-  Error,
-  {
-    id: string;
-    body: {
-      date?: string;
-      description?: string;
-      categoryId?: string | null;
-      notes?: string | null;
-      isExcluded?: boolean;
-      type?: 'debit' | 'credit';
-      amount?: number;
-      myShare?: number | null;
-    };
-  },
-  unknown
->;
-
-type TransactionTableRowProps = {
-  transaction: TransactionRow;
-  categories: Category[];
-  onDelete: (tx: TransactionRow) => void;
-  updateMutation: UpdateMutation;
-  editId: string | null;
-  editDate: string;
-  editDescription: string;
-  editAmount: string;
-  editType: 'debit' | 'credit';
-  editCategoryId: string | null;
-  editNotes: string;
-  onEditDateChange: (v: string) => void;
-  onEditDescriptionChange: (v: string) => void;
-  onEditAmountChange: (v: string) => void;
-  onEditTypeChange: (v: 'debit' | 'credit') => void;
-  onEditCategoryIdChange: (v: string | null) => void;
-  onEditNotesChange: (v: string) => void;
-  onEditSave: (e: React.FormEvent) => void;
-  onEditCancel: () => void;
-  onEditStart: (tx: TransactionRow) => void;
-};
+import { useTransactionRow, type RowProps } from './useTransactionRow';
 
 function EditDateInput({
   editDate,
@@ -97,53 +47,34 @@ function EditDateInput({
   );
 }
 
-export function TransactionTableRow({
-  transaction,
-  categories,
-  onDelete,
-  updateMutation,
-  editId,
-  editDate,
-  editDescription,
-  editAmount,
-  editType,
-  editCategoryId,
-  editNotes,
-  onEditDateChange,
-  onEditDescriptionChange,
-  onEditAmountChange,
-  onEditTypeChange,
-  onEditCategoryIdChange,
-  onEditNotesChange,
-  onEditSave,
-  onEditCancel,
-  onEditStart,
-}: TransactionTableRowProps) {
-  const offerMerchantRule = useMerchantRuleOffer();
-  const isEditing = editId === transaction.id;
-  const { myShareVal, isHalfSplit } = getMyShareDisplay(transaction);
-  const absAmt = Math.abs(parseFloat(transaction.amount));
-
-  const handleHalfClick = () => {
-    if (isHalfSplit) {
-      updateMutation.mutate({
-        id: transaction.id,
-        body: { myShare: null },
-      });
-    } else {
-      updateMutation.mutate({
-        id: transaction.id,
-        body: { myShare: absAmt / 2 },
-      });
-    }
-  };
-
-  const toggleExclude = () => {
-    updateMutation.mutate({
-      id: transaction.id,
-      body: { isExcluded: !transaction.isExcluded },
-    });
-  };
+export function TransactionTableRow(props: RowProps) {
+  const { transaction, categories, onDelete, editState } = props;
+  const {
+    editDate,
+    editDescription,
+    editAmount,
+    editType,
+    editCategoryId,
+    editNotes,
+    setEditDate,
+    setEditDescription,
+    setEditAmount,
+    setEditType,
+    setEditCategoryId,
+    setEditNotes,
+    handleEditCancel,
+    handleEditStart,
+  } = editState;
+  const {
+    isEditing,
+    onEditSave,
+    changeCategory,
+    needsReview,
+    myShareVal,
+    isHalfSplit,
+    handleHalfClick,
+    toggleExclude,
+  } = useTransactionRow(props);
 
   return (
     <TableRow
@@ -156,7 +87,7 @@ export function TransactionTableRow({
         {isEditing ? (
           <EditDateInput
             editDate={editDate}
-            onEditDateChange={onEditDateChange}
+            onEditDateChange={setEditDate}
             formId={`edit-tx-form-${transaction.id}`}
           />
         ) : (
@@ -173,7 +104,7 @@ export function TransactionTableRow({
         {isEditing ? (
           <Input
             value={editDescription}
-            onChange={(e) => onEditDescriptionChange(e.target.value)}
+            onChange={(e) => setEditDescription(e.target.value)}
             className="h-8 w-full min-w-0 max-w-full text-sm pl-2 -ml-2 overflow-hidden text-ellipsis"
             form={`edit-tx-form-${transaction.id}`}
             title={editDescription}
@@ -190,7 +121,7 @@ export function TransactionTableRow({
               step="0.01"
               min="0.01"
               value={editAmount}
-              onChange={(e) => onEditAmountChange(e.target.value)}
+              onChange={(e) => setEditAmount(e.target.value)}
               className="h-8 w-[5.5rem] min-w-0 text-right pl-2 pr-2 -mr-2 font-mono tabular-nums"
               form={`edit-tx-form-${transaction.id}`}
             />
@@ -199,9 +130,7 @@ export function TransactionTableRow({
               variant="outline"
               size="sm"
               className="h-7 min-w-0 px-2 text-xs rounded font-mono shrink-0 border-input bg-muted/30"
-              onClick={() =>
-                onEditTypeChange(editType === 'debit' ? 'credit' : 'debit')
-              }
+              onClick={() => setEditType(editType === 'debit' ? 'credit' : 'debit')}
               title={
                 editType === 'debit'
                   ? 'Expense — click to switch to Income'
@@ -260,11 +189,7 @@ export function TransactionTableRow({
                 'border-flag-active/55 bg-flag-active/35 text-flag-active-foreground hover:bg-flag-active/45',
             )}
             onClick={toggleExclude}
-            title={
-              transaction.isExcluded
-                ? 'Include in budget'
-                : 'Omit from budget'
-            }
+            title={transaction.isExcluded ? 'Include in budget' : 'Omit from budget'}
           >
             Omit
           </Button>
@@ -278,9 +203,7 @@ export function TransactionTableRow({
                 'border-flag-active/55 bg-flag-active/35 text-flag-active-foreground hover:bg-flag-active/45',
             )}
             onClick={handleHalfClick}
-            title={
-              isHalfSplit ? 'Clear 50/50 split' : 'Split this 50/50'
-            }
+            title={isHalfSplit ? 'Clear 50/50 split' : 'Split this 50/50'}
           >
             Split
           </Button>
@@ -294,7 +217,7 @@ export function TransactionTableRow({
               label: c.name,
             }))}
             value={editCategoryId}
-            onValueChange={(v) => onEditCategoryIdChange(v)}
+            onValueChange={(v) => setEditCategoryId(v)}
             placeholder="—"
             searchPlaceholder="Type to search..."
             allowEmpty
@@ -308,19 +231,17 @@ export function TransactionTableRow({
               label: c.name,
             }))}
             value={transaction.category?.id ?? null}
-            onValueChange={(v) => {
-              const body = categoryUpdateBody(transaction.category?.id, v);
-              if (!body) return;
-              updateMutation.mutate({ id: transaction.id, body });
-              const chosen = categories.find((c) => c.id === body.categoryId);
-              if (chosen) offerMerchantRule(transaction, chosen.id, chosen.name);
-            }}
-            placeholder="—"
+            onValueChange={changeCategory}
+            placeholder="Uncategorized"
             searchPlaceholder="Type to search..."
             allowEmpty
-            emptyOption={{ value: null, label: '—' }}
+            emptyOption={{ value: null, label: 'No category' }}
             ariaLabel={`Category for ${transaction.description}`}
-            triggerClassName="h-8 w-[160px] -ml-2 pl-2 border-transparent bg-transparent shadow-none text-muted-foreground hover:border-input"
+            triggerClassName={cn(
+              'h-8 w-[160px] -ml-2 pl-2 border-transparent bg-muted shadow-none',
+              needsReview &&
+                'bg-amber-100 text-amber-950 dark:bg-amber-900 dark:text-amber-100',
+            )}
           />
         )}
       </TableCell>
@@ -328,7 +249,7 @@ export function TransactionTableRow({
         {isEditing ? (
           <Input
             value={editNotes}
-            onChange={(e) => onEditNotesChange(e.target.value)}
+            onChange={(e) => setEditNotes(e.target.value)}
             placeholder="Notes"
             className="h-8 w-full min-w-0 pl-2 -ml-2"
             form={`edit-tx-form-${transaction.id}`}
@@ -372,7 +293,7 @@ export function TransactionTableRow({
               variant="ghost"
               size="icon"
               className="h-8 w-8 text-muted-foreground hover:text-foreground"
-              onClick={onEditCancel}
+              onClick={handleEditCancel}
               title="Cancel"
               aria-label="Cancel"
             >
@@ -386,7 +307,7 @@ export function TransactionTableRow({
               variant="ghost"
               size="icon"
               className="h-8 w-8"
-              onClick={() => onEditStart(transaction)}
+              onClick={() => handleEditStart(transaction)}
               title="Edit"
               aria-label="Edit"
             >

@@ -1,26 +1,7 @@
 import { useState } from 'react';
 import type { TransactionRow } from '@/types';
-import type { UseMutationResult } from '@tanstack/react-query';
-
-type UpdateMutation = UseMutationResult<
-  unknown,
-  Error,
-  {
-    id: string;
-    body: {
-      date?: string;
-      description?: string;
-      categoryId?: string | null;
-      notes?: string | null;
-      isExcluded?: boolean;
-      type?: 'debit' | 'credit';
-      amount?: number;
-      myShare?: number | null;
-    };
-    dateChanged?: boolean;
-  },
-  unknown
->;
+import type { useTransactionMutations } from './useTransactionMutations';
+type UpdateMutation = ReturnType<typeof useTransactionMutations>['updateMutation'];
 
 export function useTransactionEditState(
   updateMutation: UpdateMutation,
@@ -34,13 +15,11 @@ export function useTransactionEditState(
     null,
   );
   const [editNotes, setEditNotes] = useState('');
-  const [editOriginalDate, setEditOriginalDate] = useState('');
 
   const handleEditStart = (tx: TransactionRow) => {
     setEditId(tx.id);
     const day = tx.date.slice(0, 10);
     setEditDate(day);
-    setEditOriginalDate(day);
     setEditDescription(tx.description);
     setEditAmount(Math.abs(parseFloat(tx.amount)).toFixed(2));
     setEditType(parseFloat(tx.amount) < 0 ? 'debit' : 'credit');
@@ -65,7 +44,6 @@ export function useTransactionEditState(
             categoryId: editCategoryId,
             notes: editNotes.trim() || null,
           },
-          dateChanged: editDate !== editOriginalDate,
         },
         { onSuccess: () => setEditId(null) },
       );

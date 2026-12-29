@@ -184,11 +184,11 @@ export function ExpectedFixedCard({
   }
 
   return (
-    <Card className="mt-6">
+    <Card className="mt-5 min-w-0">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between mb-4 gap-2">
           <CardTitleWithInfo
-            title="Fixed bills this month"
+            title="Fixed bills"
             infoContent={
               <>Rent, subscriptions, insurance — predictable costs</>
             }
@@ -203,7 +203,7 @@ export function ExpectedFixedCard({
               setOpen(true);
             }}
           >
-            Set for this month
+            Set amount
           </Button>
           <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="text-foreground">
@@ -381,7 +381,7 @@ export function ExpectedFixedCard({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="h-6 w-6 text-muted-foreground opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100 hover:text-foreground"
+                        className="h-6 w-6 text-muted-foreground md:opacity-0 transition-opacity md:focus:opacity-100 md:group-hover:opacity-100 hover:text-foreground"
                         onClick={() => openForEdit(category)}
                         disabled={
                           addMutation.isPending ||
