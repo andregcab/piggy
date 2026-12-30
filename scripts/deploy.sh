@@ -39,7 +39,7 @@ rollback() {
   done
   compose up -d --no-build --no-deps "${SERVICES[@]}"
   echo "    Rolled back the code and containers. Database migrations were not reversed."
-  echo "    To restore the data itself: compose exec -T piggy-db pg_restore -U piggy -d piggy --clean --if-exists < $BACKUP"
+  echo "    Encrypted backup: $BACKUP (see DEPLOYMENT.md for recovery)"
   exit 1
 }
 
@@ -59,9 +59,7 @@ main() {
   log "Deploying ${NEW_SHA:0:8} (running ${OLD_SHA:0:8})"
 
   log "Backing up the database"
-  mkdir -p "$BACKUP_DIR"
-  BACKUP="$BACKUP_DIR/piggy-predeploy-$(date +%Y%m%d-%H%M%S)-${OLD_SHA:0:8}.dump"
-  compose exec -T piggy-db pg_dump -U piggy -Fc piggy > "$BACKUP"
+  BACKUP="$(BACKUP_DIR="$BACKUP_DIR" "${PIGGY_BACKUP_SCRIPT:-$REPO/scripts/backup.sh}" "predeploy-${OLD_SHA:0:8}")"
   echo "    $BACKUP ($(du -h "$BACKUP" | cut -f1))"
 
   log "Tagging the running images for rollback"
@@ -92,8 +90,7 @@ main() {
     fi
     sleep 2
   done
-  echo "    Not healthy after 60s. Last API logs:"
-  compose logs --tail 30 piggy-api || true
+  echo "    Not healthy after 60s. Inspect API logs privately."
   rollback
 }
 

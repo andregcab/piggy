@@ -14,7 +14,7 @@ Multi-user, self-hosted budget tracking. Import bank CSVs, categorize transactio
 
 ## Stack
 
-- **Backend:** NestJS, TypeScript, Prisma, PostgreSQL, JWT auth
+- **Backend:** NestJS, TypeScript, Prisma, PostgreSQL, server-side sessions and optional passkeys
 - **Frontend:** Vite, React, TypeScript, Tailwind, shadcn/ui, React Query, React Router, Chart.js
 
 ## Prerequisites

@@ -1,7 +1,7 @@
-import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import {
   authed,
+  cookieOf,
   createTestApp,
   PASSWORD,
   registerUser,
@@ -35,6 +35,7 @@ describe('auth (e2e)', () => {
     await registerUser(app, 'alice', password);
     await request(app.getHttpServer())
       .post('/auth/login')
+      .set('X-Piggy-Request', '1')
       .send({ username: 'alice', password })
       .expect(201);
   });
@@ -43,6 +44,7 @@ describe('auth (e2e)', () => {
     for (const password of ['Sh0rt!', 'alllowercase-1', 'NoDigits-Here']) {
       await request(app.getHttpServer())
         .post('/auth/register')
+        .set('X-Piggy-Request', '1')
         .send({ username: 'alice', password, passwordConfirm: password })
         .expect(400);
     }
@@ -65,6 +67,7 @@ describe('auth (e2e)', () => {
       expect(cfg.body).toEqual({ registrationEnabled: false });
       const res = await request(app.getHttpServer())
         .post('/auth/register')
+        .set('X-Piggy-Request', '1')
         .send({
           username: 'mallory',
           password: PASSWORD,
@@ -74,6 +77,7 @@ describe('auth (e2e)', () => {
       expect((res.body as { message: string }).message).toMatch(/closed/i);
       await request(app.getHttpServer())
         .post('/auth/login')
+        .set('X-Piggy-Request', '1')
         .send({ username: 'alice', password: PASSWORD })
         .expect(201);
     } finally {
@@ -85,6 +89,7 @@ describe('auth (e2e)', () => {
     await registerUser(app, 'alice');
     await request(app.getHttpServer())
       .post('/auth/register')
+      .set('X-Piggy-Request', '1')
       .send({
         username: 'alice',
         password: PASSWORD,
@@ -97,12 +102,14 @@ describe('auth (e2e)', () => {
     await registerUser(app, 'alice');
     const ok = await request(app.getHttpServer())
       .post('/auth/login')
+      .set('X-Piggy-Request', '1')
       .send({ username: 'alice', password: PASSWORD })
       .expect(201);
-    const token = (ok.body as { token: string }).token;
+    const token = cookieOf(ok);
     await authed(app, token).get('/auth/me').expect(200);
     await request(app.getHttpServer())
       .post('/auth/login')
+      .set('X-Piggy-Request', '1')
       .send({ username: 'alice', password: 'Wrong12345' })
       .expect(401);
   });
@@ -125,25 +132,76 @@ describe('auth (e2e)', () => {
         newPasswordConfirm: 'NewPassword456',
       })
       .expect(200);
-    const fresh = (res.body as { token: string }).token;
+    const fresh = cookieOf(res);
     expect(typeof fresh).toBe('string');
     await authed(app, oldSession).get('/auth/me').expect(401);
     await authed(app, fresh).get('/auth/me').expect(200);
   });
 
-  it('accepts tokens issued before session versioning until the password changes', async () => {
-    const { userId } = await registerUser(app, 'alice');
-    const legacy = app.get(JwtService).sign({ sub: userId });
-    await authed(app, legacy).get('/auth/me').expect(200);
-    await authed(app, legacy)
-      .patch('/auth/me/password')
-      .send({
-        currentPassword: PASSWORD,
-        newPassword: 'NewPassword456',
-        newPasswordConfirm: 'NewPassword456',
-      })
-      .expect(200);
-    await authed(app, legacy).get('/auth/me').expect(401);
+  it('rejects writes without the CSRF header or from an untrusted origin', async () => {
+    const { token } = await registerUser(app, 'alice');
+    await request(app.getHttpServer())
+      .patch('/auth/me')
+      .set('Cookie', token)
+      .send({ monthlyIncome: 42 })
+      .expect(403);
+    await authed(app, token)
+      .patch('/auth/me')
+      .set('Origin', 'https://other.invalid')
+      .send({ monthlyIncome: 42 })
+      .expect(403);
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ username: 'alice', password: PASSWORD })
+      .expect(403);
+  });
+
+  it('isolates devices and revokes sessions immediately on logout', async () => {
+    const first = await registerUser(app, 'alice');
+    const bob = authed(app, (await registerUser(app, 'bob')).token);
+    const logged = await request(app.getHttpServer())
+      .post('/auth/login')
+      .set('X-Piggy-Request', '1')
+      .send({ username: 'alice', password: PASSWORD })
+      .expect(201);
+    const current = authed(app, cookieOf(logged));
+    const devices = (await current.get('/auth/sessions').expect(200)).body as {
+      id: string;
+      current: boolean;
+    }[];
+    expect(devices).toHaveLength(2);
+    const old = devices.find((d) => !d.current)!;
+    expect(old).not.toHaveProperty('tokenHash');
+    await bob.delete('/auth/sessions/' + old.id).expect(200);
+    await authed(app, first.token).get('/auth/me').expect(200);
+    await current.delete('/auth/sessions/' + old.id).expect(200);
+    await authed(app, first.token).get('/auth/me').expect(401);
+    await current.post('/auth/logout').expect(201);
+    await current.get('/auth/me').expect(401);
+  });
+
+  it('requires password confirmation and a fresh, single-use passkey challenge', async () => {
+    const alice = authed(app, (await registerUser(app, 'alice')).token);
+    const origin =
+      process.env.CORS_ORIGIN?.split(',')[0] ?? 'http://localhost:5173';
+    await alice
+      .post('/auth/passkeys/enroll/options')
+      .set('Origin', origin)
+      .send({ password: 'bad' })
+      .expect(401);
+    const options = await alice
+      .post('/auth/passkeys/login/options')
+      .set('Origin', origin)
+      .expect(201);
+    expect(options.body).toHaveProperty('userVerification', 'required');
+    const cookie = (options.get('Set-Cookie') as string[])[0].split(';')[0];
+    for (let i = 0; i < 2; i++)
+      await alice
+        .post('/auth/passkeys/login/verify')
+        .set('Cookie', cookie)
+        .set('Origin', origin)
+        .send({ response: {} })
+        .expect(401);
   });
 
   it('changes the password: the old one stops working, the new one works', async () => {
@@ -158,10 +216,12 @@ describe('auth (e2e)', () => {
       .expect(200);
     await request(app.getHttpServer())
       .post('/auth/login')
+      .set('X-Piggy-Request', '1')
       .send({ username: 'alice', password: PASSWORD })
       .expect(401);
     await request(app.getHttpServer())
       .post('/auth/login')
+      .set('X-Piggy-Request', '1')
       .send({ username: 'alice', password: 'NewPassword456' })
       .expect(201);
   });

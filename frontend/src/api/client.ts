@@ -1,22 +1,32 @@
-const API_BASE = import.meta.env.VITE_API_URL ?? "/api";
+const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
 
-function getToken(): string | null {
-  return localStorage.getItem("token");
+async function send(path: string, options: RequestInit = {}) {
+  const headers = new Headers(options.headers);
+  headers.set('X-Piggy-Request', '1');
+  if (options.body && !(options.body instanceof FormData))
+    headers.set('Content-Type', 'application/json');
+  const res = await fetch(API_BASE + path, {
+    ...options,
+    headers,
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  if (
+    res.status === 401 &&
+    (!path.startsWith('/auth/') ||
+      path === '/auth/me' ||
+      path === '/auth/sessions')
+  ) {
+    window.dispatchEvent(new Event('piggy:expired'));
+  }
+  return res;
 }
 
 export async function api<T>(
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
 ): Promise<T> {
-  const token = getToken();
-  const headers: HeadersInit = {
-    "Content-Type": "application/json",
-    ...(options.headers as Record<string, string>),
-  };
-  if (token) {
-    (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
-  }
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const res = await send(path, options);
   if (!res.ok) {
     const text = await res.text();
     let message = text;
@@ -31,39 +41,16 @@ export async function api<T>(
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
-  if (!text || text.trim() === "") return undefined as T;
+  if (!text || text.trim() === '') return undefined as T;
   return JSON.parse(text) as T;
 }
 
 export async function apiUpload<T>(
   path: string,
   formData: FormData,
-  options: RequestInit = {}
+  options: RequestInit = {},
 ): Promise<T> {
-  const token = getToken();
-  const headers: HeadersInit = {};
-  if (token) {
-    (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
-  }
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    method: "POST",
-    body: formData,
-    headers,
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    let message = text;
-    try {
-      const j = JSON.parse(text) as { message?: string; error?: string };
-      message = j.message || j.error || text;
-    } catch (error) {
-      // ignore JSON parse errors and fall back to raw text
-      void error;
-    }
-    throw new Error(message || `HTTP ${res.status}`);
-  }
-  return res.json();
+  return api<T>(path, { ...options, method: 'POST', body: formData });
 }
 
 /** File name from a Content-Disposition header, or the fallback. */
@@ -76,11 +63,11 @@ export function filenameFromDisposition(
 }
 
 /** Fetch an authenticated file and hand it to the browser as a download. */
-export async function apiDownload(path: string, fallbackName: string): Promise<void> {
-  const token = getToken();
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+export async function apiDownload(
+  path: string,
+  fallbackName: string,
+): Promise<void> {
+  const res = await send(path);
   if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
   const url = URL.createObjectURL(await res.blob());
   const link = document.createElement('a');

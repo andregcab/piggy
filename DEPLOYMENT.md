@@ -10,7 +10,7 @@ This guide covers deploying the budget tracker on your home server.
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 22.12+
 - PostgreSQL
 - Reverse proxy (nginx, Caddy, Traefik, etc.)
 
@@ -39,14 +39,13 @@ cp backend/.env.example backend/.env
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `DATABASE_URL` | Yes | `postgresql://user:password@host:5432/budget_tracker` |
-| `JWT_SECRET` | Yes (prod) | Generate: `openssl rand -base64 32` |
 | `PORT` | No | Default 3000 |
-| `CORS_ORIGIN` | No | Comma-separated allowed origins, e.g. `https://budget.home` |
+| `CORS_ORIGIN` | Yes (prod) | Exact allowed HTTPS origins, separated by commas, e.g. `https://budget.home` |
 | `NODE_ENV` | No | Set to `production` for prod |
-| `REGISTRATION_ENABLED` | No | `false` closes sign-up (existing users still log in). Unset = open |
+| `REGISTRATION_ENABLED` | No | `false` closes sign-up (existing users still log in). Production defaults to closed |
 | `REGISTRATION_MODE` | No | Set to `invite` to require a single-use code. Overrides `REGISTRATION_ENABLED`. |
 | `INVITE_OWNER_ID` | For invites | Existing owner's immutable User ID. In invite mode a missing ID closes registration. |
-| `AUTH_RATE_LIMIT` | No | `off` disables login/register rate limiting (tests, emergencies) |
+| `AUTH_RATE_LIMIT` | No | `off` disables login/register rate limiting outside production only |
 
 ---
 
@@ -181,7 +180,53 @@ WantedBy=multi-user.target
 
 ---
 
-## 8. Updating a Docker deployment
+## 8. Session security and backup recovery
+
+Serve the frontend and /api together over HTTPS. Production cookies are host-only,
+Secure and HttpOnly with SameSite=Lax. Every write requires X-Piggy-Request set to 1.
+The server checks Origin against CORS_ORIGIN and derives the passkey domain from that allowlist.
+Existing bearer tokens are retired. Sessions expire after seven days and can be
+revoked in Settings. A password change ends other sessions. Passkeys remain valid
+until removed separately. Keep the password available for recovery and passkey management.
+
+For the host-network Cloudflare tunnel, publish the web container only to
+127.0.0.1:3010. Use a dedicated Docker network for web and API, plus an internal
+network for API and PostgreSQL. Keep the database volume and credentials private.
+
+Before the first deployment, create an OpenSSL 3 recovery key on a trusted **separate**
+machine, once, in a new empty directory. Never overwrite an existing recovery key.
+
+```sh
+umask 077
+mkdir -p ~/.config/piggy
+mkdir ~/.config/piggy/recovery && cd ~/.config/piggy/recovery || exit 1
+openssl req -x509 -newkey rsa:4096 -nodes -keyout backup.key -out backup.crt -days 3650 -subj '/CN=Piggy backup recovery'
+```
+
+Store a second secure offline copy of this directory. Install only backup.crt on
+Servo at ~/.config/piggy/backup.crt. Run scripts/backup.sh for a manual snapshot.
+The script encrypts PostgreSQL custom archives with OpenSSL CMS (AES-256-GCM and RSA-OAEP),
+omits session and challenge rows, and fails if encryption fails. It uses the piggy-db container.
+Backups are retained until explicitly removed. Review retention and test recovery regularly.
+
+To verify a snapshot, run the following in the recovery directory. Choose an actual archive
+filename. Never pipe unauthenticated output directly into a running database.
+
+```sh
+set -eo pipefail
+umask 077
+work=$(mktemp -d)
+trap 'unlink "$work/archive.dump" && rmdir "$work"' EXIT
+ssh servo 'cat ~/piggy-backups/ARCHIVE.dump.cms' | openssl cms -decrypt -binary -inform DER -recip backup.crt -inkey backup.key -out "$work/archive.dump"
+pg_restore --file=/dev/null "$work/archive.dump"
+```
+
+For a restore, use pg_restore with --exit-on-error against a **new, isolated** database.
+Validate the result, run migrations, clear restored sessions, challenges and outstanding
+invites, and review passkeys before reopening access. An old snapshot can reinstate revoked
+credentials. Take a fresh backup and get approval before switching the live database.
+
+## 9. Updating a Docker deployment
 
 `scripts/deploy.sh` updates a running Docker Compose deployment (services `piggy-db`,
 `piggy-api`, `piggy-web`). Run it on the server from the piggy checkout:
@@ -191,7 +236,7 @@ WantedBy=multi-user.target
 ./scripts/deploy.sh <commit|ref> # deploy something else
 ```
 
-It dumps the database to `~/piggy-backups/`, tags the running images as `:rollback`, builds,
+It encrypts the database backup to `~/piggy-backups/`, tags the running images as `:rollback`, builds,
 runs `prisma migrate deploy` from the new API image, restarts, and polls `/api/health` through
 nginx. If the build, migration, restart or health check fails, it puts the previous images and
 commit back. Migrations are not reversed, so keep them additive; restore the dump if the data
@@ -203,8 +248,8 @@ differs from servo's.
 ## Checklist
 
 - [ ] PostgreSQL running, database created
-- [ ] `backend/.env` with `DATABASE_URL`, `JWT_SECRET`, `NODE_ENV=production`
-- [ ] `CORS_ORIGIN` set if frontend origin differs (or use same-origin via reverse proxy)
+- [ ] `backend/.env` with `DATABASE_URL`, `NODE_ENV=production`
+- [ ] `CORS_ORIGIN` set to the exact public HTTPS origin without a trailing slash
 - [ ] Migrations run (`npm run db:migrate`)
 - [ ] Build completed (`npm run build`)
 - [ ] Reverse proxy configured (frontend + `/api` → backend)

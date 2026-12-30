@@ -15,7 +15,9 @@ export function registrationConfig() {
   return {
     registrationEnabled:
       mode === undefined &&
-      process.env.REGISTRATION_ENABLED?.trim().toLowerCase() !== 'false',
+      (process.env.NODE_ENV === 'production'
+        ? process.env.REGISTRATION_ENABLED?.trim().toLowerCase() === 'true'
+        : process.env.REGISTRATION_ENABLED?.trim().toLowerCase() !== 'false'),
   };
 }
 

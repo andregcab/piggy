@@ -15,7 +15,7 @@ export function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const { login } = useAuth();
+  const { login, loginWithPasskey } = useAuth();
   const registration = useRegistrationConfig();
   const navigate = useNavigate();
   const location = useLocation();
@@ -120,6 +120,30 @@ export function Login() {
         >
           {loading ? 'Signing in...' : 'Sign in'}
         </Button>
+        {typeof PublicKeyCredential !== 'undefined' && (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full rounded-lg"
+            disabled={loading}
+            onClick={async () => {
+              setError('');
+              setLoading(true);
+              try {
+                await loginWithPasskey();
+                navigate(from, { replace: true });
+              } catch {
+                setError(
+                  'Passkey sign-in didn’t finish. Try again or use your password.',
+                );
+              } finally {
+                setLoading(false);
+              }
+            }}
+          >
+            Sign in with a passkey
+          </Button>
+        )}
       </form>
     </AuthPageLayout>
   );

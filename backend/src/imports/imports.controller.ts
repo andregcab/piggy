@@ -9,13 +9,13 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { SessionGuard } from '../auth/session.guard';
 import { ImportsService } from './imports.service';
 
 import type { UserPayload } from '../auth/types/user-payload';
 
 @Controller('imports')
-@UseGuards(JwtAuthGuard)
+@UseGuards(SessionGuard)
 export class ImportsController {
   constructor(private readonly importsService: ImportsService) {}
 

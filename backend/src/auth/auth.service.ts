@@ -4,7 +4,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_CATEGORIES } from '../categories/default-categories';
@@ -18,10 +18,7 @@ import {
 
 @Injectable()
 export class AuthService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly jwtService: JwtService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async register(username: string, password: string, inviteCode?: string) {
     const config = registrationConfig();
@@ -59,8 +56,6 @@ export class AuthService {
       },
       select: {
         id: true,
-        username: true,
-        monthlyIncome: true,
         tokenVersion: true,
       },
     } as const;
@@ -76,16 +71,7 @@ export class AuthService {
           return tx.user.create(createUser);
         })
       : await this.prisma.user.create(createUser);
-    const token = this.signToken(user);
-    return {
-      user: {
-        id: user.id,
-        username: user.username,
-        monthlyIncome:
-          user.monthlyIncome != null ? Number(user.monthlyIncome) : null,
-      },
-      token,
-    };
+    return { id: user.id, tokenVersion: user.tokenVersion };
   }
 
   async login(username: string, password: string) {
@@ -93,9 +79,7 @@ export class AuthService {
       where: { username },
       select: {
         id: true,
-        username: true,
         passwordHash: true,
-        monthlyIncome: true,
         tokenVersion: true,
       },
     });
@@ -106,16 +90,7 @@ export class AuthService {
     if (!valid) {
       throw new UnauthorizedException('Invalid username or password');
     }
-    const token = this.signToken(user);
-    return {
-      user: {
-        id: user.id,
-        username: user.username,
-        monthlyIncome:
-          user.monthlyIncome != null ? Number(user.monthlyIncome) : null,
-      },
-      token,
-    };
+    return { id: user.id, tokenVersion: user.tokenVersion };
   }
 
   async me(userId: string) {
@@ -135,14 +110,10 @@ export class AuthService {
     };
   }
 
-  async changePassword(
-    userId: string,
-    currentPassword: string,
-    newPassword: string,
-  ) {
+  async confirmPassword(userId: string, currentPassword: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { passwordHash: true },
+      select: { passwordHash: true, tokenVersion: true },
     });
     if (!user) {
       throw new UnauthorizedException();
@@ -151,18 +122,26 @@ export class AuthService {
     if (!valid) {
       throw new UnauthorizedException('Current password is incorrect');
     }
-    const passwordHash = await bcrypt.hash(newPassword, 10);
-    // Bumping the version invalidates every existing session; hand this one a fresh token.
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: { passwordHash, tokenVersion: { increment: 1 } },
-      select: { id: true, tokenVersion: true },
-    });
-    return { token: this.signToken(updated) };
+    return user.tokenVersion;
   }
 
-  private signToken(user: { id: string; tokenVersion: number }): string {
-    return this.jwtService.sign({ sub: user.id, tv: user.tokenVersion });
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const tokenVersion = await this.confirmPassword(userId, currentPassword);
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    // Bumping the version invalidates every existing session; hand this one a fresh token.
+    return this.prisma.user.update({
+      where: { id: userId, tokenVersion },
+      data: {
+        passwordHash,
+        sessions: { deleteMany: {} },
+        tokenVersion: { increment: 1 },
+      },
+      select: { id: true, tokenVersion: true },
+    });
   }
 
   async updateMe(userId: string, dto: { monthlyIncome?: number }) {

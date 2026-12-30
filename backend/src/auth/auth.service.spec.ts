@@ -1,5 +1,5 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+
 import { Test, TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,39 +17,30 @@ describe('AuthService', () => {
     },
   };
 
-  const mockJwtService = {
-    sign: jest.fn().mockReturnValue('mock-token'),
-  };
-
   beforeEach(async () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: JwtService, useValue: mockJwtService },
       ],
     }).compile();
     service = module.get<AuthService>(AuthService);
   });
 
   describe('register', () => {
-    it('creates user and returns token', async () => {
+    it('creates user and returns a session identity', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed');
       mockPrisma.user.create.mockResolvedValue({
         id: 'user-1',
+        tokenVersion: 1,
         username: 'alice',
         monthlyIncome: null,
       });
 
       const result = await service.register('alice', 'password123');
-      expect(result.user).toEqual({
-        id: 'user-1',
-        username: 'alice',
-        monthlyIncome: null,
-      });
-      expect(result.token).toBe('mock-token');
+      expect(result).toEqual({ id: 'user-1', tokenVersion: 1 });
       expect(bcrypt.hash).toHaveBeenCalledWith('password123', 10);
       expect(mockPrisma.user.create).toHaveBeenCalled();
     });
@@ -64,21 +55,17 @@ describe('AuthService', () => {
   });
 
   describe('login', () => {
-    it('returns user and token when password is valid', async () => {
+    it('returns a session identity when password is valid', async () => {
       mockPrisma.user.findUnique.mockResolvedValue({
         id: 'user-1',
+        tokenVersion: 1,
         username: 'alice',
         passwordHash: 'hashed',
       });
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
       const result = await service.login('alice', 'password123');
-      expect(result.user).toEqual({
-        id: 'user-1',
-        username: 'alice',
-        monthlyIncome: null,
-      });
-      expect(result.token).toBe('mock-token');
+      expect(result).toEqual({ id: 'user-1', tokenVersion: 1 });
     });
 
     it('throws UnauthorizedException when user not found', async () => {
@@ -91,6 +78,7 @@ describe('AuthService', () => {
     it('throws UnauthorizedException when password invalid', async () => {
       mockPrisma.user.findUnique.mockResolvedValue({
         id: 'user-1',
+        tokenVersion: 1,
         username: 'alice',
         passwordHash: 'hashed',
       });

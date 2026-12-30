@@ -15,6 +15,8 @@ model User {
   tokenVersion  Int       @default(0)
   createdAt     DateTime  @default(now())
 
+  sessions Session[]
+  passkeys Passkey[]
   accounts        Account[]
   categories      Category[]
   transactions    Transaction[]
@@ -170,4 +172,40 @@ model Invite {
   codeHash  String   @unique
   createdAt DateTime @default(now())
   expiresAt DateTime
+}
+
+model Session {
+  id           String @id @default(cuid())
+  tokenHash    String @unique
+  userId       String
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenVersion Int
+  device       String
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Passkey {
+  id           String @id @default(cuid())
+  credentialId String @unique
+  userId       String
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publicKey    Bytes
+  counter      BigInt
+  createdAt    DateTime @default(now())
+  lastUsedAt   DateTime?
+
+  @@index([userId])
+}
+
+model PasskeyChallenge {
+  id        String @id
+  challenge String
+  sessionId String?
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }

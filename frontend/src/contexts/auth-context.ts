@@ -9,7 +9,7 @@ export type User = {
 
 export type AuthContextValue = {
   user: User | null;
-  token: string | null;
+  loginWithPasskey: () => Promise<void>;
   loading: boolean;
   login: (username: string, password: string) => Promise<void>;
   register: (
@@ -19,12 +19,7 @@ export type AuthContextValue = {
     inviteCode?: string,
   ) => Promise<void>;
   logout: () => void;
-  setAuth: (user: User, token: string) => void;
-  /** Swap in a refreshed token for the same user (e.g. after a password change). */
-  replaceToken: (token: string) => void;
   updateUser: (user: User) => void;
 };
 
-export const AuthContext = createContext<AuthContextValue | null>(
-  null,
-);
+export const AuthContext = createContext<AuthContextValue | null>(null);

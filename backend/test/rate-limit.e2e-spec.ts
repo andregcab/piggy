@@ -19,12 +19,14 @@ describe('auth rate limiting (e2e)', () => {
   const login = (ip: string) =>
     request(app.getHttpServer())
       .post('/auth/login')
+      .set('X-Piggy-Request', '1')
       .set('CF-Connecting-IP', ip)
       .send({ username: 'nobody', password: 'Wrong12345' });
 
   const register = (ip: string, username: string) =>
     request(app.getHttpServer())
       .post('/auth/register')
+      .set('X-Piggy-Request', '1')
       .set('CF-Connecting-IP', ip)
       .send({ username, password: PASSWORD, passwordConfirm: PASSWORD });
 
@@ -47,6 +49,7 @@ describe('auth rate limiting (e2e)', () => {
     const viaLan = () =>
       request(app.getHttpServer())
         .post('/auth/login')
+        .set('X-Piggy-Request', '1')
         .set('X-Real-IP', '192.168.1.50')
         .send({ username: 'nobody', password: 'Wrong12345' });
     for (let i = 0; i < 10; i++) await viaLan().expect(401);

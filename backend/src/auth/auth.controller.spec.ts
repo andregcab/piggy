@@ -1,3 +1,6 @@
+import type { Response } from 'express';
+import { Sessions } from './session.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthController } from './auth.controller';
@@ -9,7 +12,7 @@ describe('AuthController', () => {
   const mockAuthService = {
     register: jest.fn(),
     login: jest.fn(),
-    getMe: jest.fn(),
+    me: jest.fn(),
     updateMe: jest.fn(),
     changePassword: jest.fn(),
   };
@@ -18,7 +21,11 @@ describe('AuthController', () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: mockAuthService }],
+      providers: [
+        { provide: Sessions, useValue: { issue: jest.fn() } },
+        { provide: PrismaService, useValue: {} },
+        { provide: AuthService, useValue: mockAuthService },
+      ],
     })
       // Rate limiting is covered by test/rate-limit.e2e-spec.ts.
       .overrideGuard(ThrottlerGuard)
@@ -30,15 +37,18 @@ describe('AuthController', () => {
   describe('register', () => {
     it('calls authService.register with username and password', async () => {
       mockAuthService.register.mockResolvedValue({
-        user: { id: '1', username: 'alice', monthlyIncome: null },
-        token: 'token',
+        id: '1',
+        tokenVersion: 1,
       });
-      await controller.register({
-        username: 'alice',
-        password: 'Pass1234',
-        passwordConfirm: 'Pass1234',
-        inviteCode: 'test-code',
-      });
+      await controller.register(
+        {
+          username: 'alice',
+          password: 'Pass1234',
+          passwordConfirm: 'Pass1234',
+          inviteCode: 'test-code',
+        },
+        {} as Response,
+      );
       expect(mockAuthService.register).toHaveBeenCalledWith(
         'alice',
         'Pass1234',
@@ -50,13 +60,16 @@ describe('AuthController', () => {
   describe('login', () => {
     it('calls authService.login with username and password', async () => {
       mockAuthService.login.mockResolvedValue({
-        user: { id: '1', username: 'alice', monthlyIncome: null },
-        token: 'token',
+        id: '1',
+        tokenVersion: 1,
       });
-      await controller.login({
-        username: 'alice',
-        password: 'Pass1234',
-      });
+      await controller.login(
+        {
+          username: 'alice',
+          password: 'Pass1234',
+        },
+        {} as Response,
+      );
       expect(mockAuthService.login).toHaveBeenCalledWith('alice', 'Pass1234');
     });
   });

@@ -1,6 +1,6 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { SessionGuard } from '../auth/session.guard';
 import { AnalyticsService, type TrendsPointDto } from './analytics.service';
 import { GetMonthlyQueryDto } from './dto/get-monthly-query.dto';
 import { GetTrendsQueryDto } from './dto/get-trends-query.dto';
@@ -8,7 +8,7 @@ import { GetTrendsQueryDto } from './dto/get-trends-query.dto';
 import type { UserPayload } from '../auth/types/user-payload';
 
 @Controller('analytics')
-@UseGuards(JwtAuthGuard)
+@UseGuards(SessionGuard)
 export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 

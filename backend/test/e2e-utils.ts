@@ -45,6 +45,16 @@ export async function resetDatabase(app: TestApp): Promise<void> {
 
 export const PASSWORD = 'Password123';
 
+export function cookieOf(res: request.Response) {
+  const cookies = res.get('Set-Cookie');
+  const cookie = cookies?.find((c) => c.startsWith('piggy-session='));
+  if (!cookie) throw new Error('Missing session cookie');
+  expect(cookie).toMatch(/HttpOnly/);
+  expect(cookie).toMatch(/SameSite=Lax/);
+  expect(res.body ?? {}).not.toHaveProperty('token');
+  return cookie.split(';')[0];
+}
+
 export async function registerUser(
   app: TestApp,
   username: string,
@@ -52,15 +62,16 @@ export async function registerUser(
 ): Promise<{ token: string; userId: string }> {
   const res = await request(app.getHttpServer())
     .post('/auth/register')
+    .set('X-Piggy-Request', '1')
     .send({ username, password, passwordConfirm: password })
     .expect(201);
-  const body = res.body as { token: string; user: { id: string } };
-  return { token: body.token, userId: body.user.id };
+  const body = res.body as { user: { id: string } };
+  return { token: cookieOf(res), userId: body.user.id };
 }
 
 export function authed(app: TestApp, token: string) {
   const server = app.getHttpServer();
-  const auth = { Authorization: `Bearer ${token}` };
+  const auth = { Cookie: token, 'X-Piggy-Request': '1' };
   return {
     get: (url: string) => request(server).get(url).set(auth),
     post: (url: string) => request(server).post(url).set(auth),

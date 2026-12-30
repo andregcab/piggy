@@ -10,14 +10,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { SessionGuard } from '../auth/session.guard';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import type { UserPayload } from '../auth/types/user-payload';
 
 @Controller('categories')
-@UseGuards(JwtAuthGuard)
+@UseGuards(SessionGuard)
 export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 

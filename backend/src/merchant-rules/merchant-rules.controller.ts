@@ -8,14 +8,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { SessionGuard } from '../auth/session.guard';
 import { RememberMerchantDto } from './dto/remember-merchant.dto';
 import { MerchantRulesService } from './merchant-rules.service';
 
 import type { UserPayload } from '../auth/types/user-payload';
 
 @Controller('merchant-rules')
-@UseGuards(JwtAuthGuard)
+@UseGuards(SessionGuard)
 export class MerchantRulesController {
   constructor(private readonly merchantRules: MerchantRulesService) {}
 

@@ -9,14 +9,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { SessionGuard } from '../auth/session.guard';
 import { ExpectedFixedExpensesService } from './expected-fixed-expenses.service';
 import { CreateExpectedFixedDto } from './dto/create-expected-fixed.dto';
 
 import type { UserPayload } from '../auth/types/user-payload';
 
 @Controller('expected-fixed-expenses')
-@UseGuards(JwtAuthGuard)
+@UseGuards(SessionGuard)
 export class ExpectedFixedExpensesController {
   constructor(
     private readonly expectedFixedExpensesService: ExpectedFixedExpensesService,

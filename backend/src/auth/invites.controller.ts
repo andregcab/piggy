@@ -11,7 +11,7 @@ import {
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser } from './current-user.decorator';
-import { JwtAuthGuard } from './jwt-auth.guard';
+import { SessionGuard } from './session.guard';
 import { canManageInvites, inviteHash } from './registration';
 import type { UserPayload } from './types/user-payload';
 
@@ -22,7 +22,7 @@ function requireOwner(user: UserPayload) {
 }
 
 @Controller('invites')
-@UseGuards(JwtAuthGuard)
+@UseGuards(SessionGuard)
 export class InvitesController {
   constructor(private readonly prisma: PrismaService) {}
 

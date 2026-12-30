@@ -1,3 +1,4 @@
+import { AccountSecurity } from '@/components/settings/AccountSecurity';
 import { useAuth } from '@/hooks/useAuth';
 import type { User } from '@/contexts/auth-context';
 import { useQueryClient } from '@tanstack/react-query';
@@ -34,7 +35,8 @@ export function Settings() {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground text-sm mb-4">
-                You can override this amount for individual months on the dashboard.
+                You can override this amount for individual months on the
+                dashboard.
               </p>
               <MonthlyIncomeForm
                 key={user?.id ?? 'loading'}
@@ -45,14 +47,17 @@ export function Settings() {
           </Card>
           {user?.canManageInvites && <Invites />}
         </div>
-        <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle>Change password</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ChangePasswordForm />
-          </CardContent>
-        </Card>
+        <div className="grid min-w-0 gap-5">
+          <AccountSecurity />
+          <Card className="min-w-0">
+            <CardHeader>
+              <CardTitle>Change password</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ChangePasswordForm />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

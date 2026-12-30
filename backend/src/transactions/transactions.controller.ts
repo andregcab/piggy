@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { SessionGuard } from '../auth/session.guard';
 import { TransactionsService } from './transactions.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
@@ -21,7 +21,7 @@ import { UpdateTransactionDto } from './dto/update-transaction.dto';
 import type { UserPayload } from '../auth/types/user-payload';
 
 @Controller('transactions')
-@UseGuards(JwtAuthGuard)
+@UseGuards(SessionGuard)
 export class TransactionsController {
   constructor(private readonly transactionsService: TransactionsService) {}
 

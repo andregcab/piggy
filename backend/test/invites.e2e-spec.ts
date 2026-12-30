@@ -36,12 +36,15 @@ describe('single-use invitations', () => {
   });
 
   const signup = (username: string, inviteCode?: string) =>
-    request(app.getHttpServer()).post('/auth/register').send({
-      username,
-      password: PASSWORD,
-      passwordConfirm: PASSWORD,
-      inviteCode,
-    });
+    request(app.getHttpServer())
+      .post('/auth/register')
+      .set('X-Piggy-Request', '1')
+      .send({
+        username,
+        password: PASSWORD,
+        passwordConfirm: PASSWORD,
+        inviteCode,
+      });
 
   async function issue() {
     const response = await owner.post('/invites').expect(201);
@@ -88,6 +91,7 @@ describe('single-use invitations', () => {
     await signup('guest', active.code).expect(403);
     await request(app.getHttpServer())
       .post('/auth/login')
+      .set('X-Piggy-Request', '1')
       .send({ username: 'other', password: PASSWORD })
       .expect(201);
   });

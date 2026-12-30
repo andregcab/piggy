@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { SessionGuard } from '../auth/session.guard';
 import { RevenueService } from './revenue.service';
 import { UpsertRevenueDto } from './dto/upsert-revenue.dto';
 import { CreateAdditionalIncomeDto } from './dto/create-additional-income.dto';
@@ -19,7 +19,7 @@ import { YearMonthQueryDto } from './dto/year-month-query.dto';
 import type { UserPayload } from '../auth/types/user-payload';
 
 @Controller('revenue')
-@UseGuards(JwtAuthGuard)
+@UseGuards(SessionGuard)
 export class RevenueController {
   constructor(private readonly revenueService: RevenueService) {}
 
