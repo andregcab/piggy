@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { FileUp } from 'lucide-react';
+import { FileUp, Landmark, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { apiUpload } from '@/api/client';
@@ -98,6 +98,14 @@ export function Import() {
         Use a bank export with Date, Description and Amount columns. Piggy skips
         duplicates.
       </p>
+      <Link to="/import/bank" className="mt-5 flex items-center gap-3 rounded-2xl border border-primary/15 bg-secondary/60 p-4 hover:bg-secondary">
+        <Landmark className="shrink-0 text-primary" aria-hidden />
+        <div className="flex-1">
+          <p className="font-semibold">Try bank sync</p>
+          <p className="text-sm text-muted-foreground">Explore automatic updates with sample data.</p>
+        </div>
+        <ArrowRight className="size-5 shrink-0" aria-hidden />
+      </Link>
       <Card className="mt-5">
         <CardContent className="space-y-5 pt-5">
           {!loadingAccounts && !accounts.length && (

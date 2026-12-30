@@ -22,6 +22,6 @@ import { clientIp } from './client-ip';
   ],
   controllers: [AuthController, InvitesController, PasskeysController],
   providers: [AuthService, Sessions],
-  exports: [AuthService],
+  exports: [AuthService, ThrottlerModule],
 })
 export class AuthModule {}

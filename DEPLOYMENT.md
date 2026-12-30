@@ -254,3 +254,38 @@ differs from servo's.
 - [ ] Build completed (`npm run build`)
 - [ ] Reverse proxy configured (frontend + `/api` → backend)
 - [ ] Backend running (systemd, PM2, or manual)
+
+## Bank sync preview
+
+Signed-in users can visit /import/bank for a fictional Juniper Bank feed. No setup
+or credentials are needed. The backend checks for due connections once a minute,
+including after a restart. Each successful sync schedules the next check in 24 hours.
+The sample bank adds one fictional row per day, retains up to 250 entries and
+lets you simulate a pending purchase or an expired sign-in. Disconnect clears the
+test connection and all of its preview rows.
+
+Each user's connection, cursor and display rows live together in BankSandbox.
+The service never writes to Account, Transaction or ImportJob. The encrypted
+backup script excludes this disposable table's data. Disconnect before an
+intentional restore because restoring a snapshot will lose test connection handles.
+
+The optional owner-only [Plaid Sandbox](https://plaid.com/docs/sandbox/) adapter
+is inactive by default. There is no production environment selector. Only the
+Sandbox API is permitted and only Transactions is requested. When configured,
+disconnect the fictional bank to see the Hosted Link option. For tests use First
+Platypus Bank and Plaid's [test credentials](https://plaid.com/docs/sandbox/test-credentials/).
+Never enter real credentials into the preview.
+
+The optional adapter requires all three server-only environment variables
+PLAID_SANDBOX_CLIENT_ID, PLAID_SANDBOX_SECRET and PIGGY_SANDBOX_TOKEN_KEY.
+The last is an independent random 32-byte key encoded as 64 hexadecimal characters.
+Keep these outside Git, browser bundles, logs and the database. Removing or replacing
+the key before disconnecting will prevent remote removal of the sandbox item.
+The first CORS_ORIGIN is the return origin for [Hosted Link](https://plaid.com/docs/link/hosted-link/).
+Complete setup in the same Piggy session within 15 minutes. The server checks the
+Link session with Plaid, exchanges the public token and encrypts the access token.
+No Plaid script or credentials are needed on Piggy pages.
+
+Run the bank-sandbox integration tests against a disposable test database.
+Tests stub external API calls and exercise both successful and interrupted syncs.
+A live Sandbox round trip requires separate validation before relying on the adapter.

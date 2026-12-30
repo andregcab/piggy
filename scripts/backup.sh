@@ -13,7 +13,7 @@ file="$directory/piggy-$label-$(date +%Y%m%d-%H%M%S).dump.cms"
 tmp="$(mktemp "$directory/.encrypted.XXXXXXXX")"
 trap 'unlink "$tmp"' EXIT
 docker exec piggy-db pg_dump -U piggy -Fc --exclude-table-data='public."Session"' \
-  --exclude-table-data='public."PasskeyChallenge"' piggy |
+  --exclude-table-data='public."PasskeyChallenge"' --exclude-table-data='public."BankSandbox"' piggy |
   openssl cms -encrypt -binary -aes-256-gcm -outform DER -recip "$certificate" \
     -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 -out "$tmp"
 # Publish a complete archive without overwriting an earlier one.

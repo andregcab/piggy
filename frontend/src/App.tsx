@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { DocumentTitle } from "@/components/DocumentTitle";
 import { ScrollRestoration } from "@/components/ScrollRestoration";
@@ -19,6 +20,7 @@ import { Transactions } from "@/pages/Transactions";
 import { Import } from "@/pages/Import";
 import { Settings } from "@/pages/Settings";
 
+const BankSandbox = lazy(() => import("@/pages/BankSandbox").then(module => ({ default: module.BankSandbox })));
 const queryClient = new QueryClient();
 
 function App() {
@@ -49,6 +51,7 @@ function App() {
               <Route path="transactions" element={<Transactions />} />
               <Route path="import" element={<Import />} />
               <Route path="categories" element={<Categories />} />
+              <Route path="import/bank" element={<Suspense fallback={<p>Loading bank sync…</p>}><BankSandbox /></Suspense>} />
               <Route path="settings" element={<Settings />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

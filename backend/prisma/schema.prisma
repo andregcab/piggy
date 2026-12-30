@@ -15,6 +15,7 @@ model User {
   tokenVersion  Int       @default(0)
   createdAt     DateTime  @default(now())
 
+  bankSandbox BankSandbox?
   sessions Session[]
   passkeys Passkey[]
   accounts        Account[]
@@ -208,4 +209,27 @@ model PasskeyChallenge {
   expiresAt DateTime
 
   @@index([expiresAt])
+}
+
+// One disposable test feed per user. No relationship to budget accounts or transactions.
+model BankSandbox {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source        String
+  institution   String
+  access        String?
+  link          String?
+  linkSession   String?
+  linkExpiry    DateTime?
+  cursor        String?
+  snapshot      Json     @default("[]")
+  reconnect     Boolean  @default(false)
+  failed        Boolean  @default(false)
+  lastSync      DateTime?
+  nextSync      DateTime?
+  createdAt     DateTime @default(now())
+  revision      Int      @default(0)
+
+  @@index([nextSync])
 }
