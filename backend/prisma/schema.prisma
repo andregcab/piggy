@@ -67,6 +67,7 @@ model Account {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions  Transaction[]
   importJobs    ImportJob[]
+  reconciliations CardReconciliation[]
 }
 
 model Category {
@@ -232,4 +233,15 @@ model BankSandbox {
   revision      Int      @default(0)
 
   @@index([nextSync])
+}
+
+// My share of expenses paid by my partner, independent of the card feed.
+model CardReconciliation {
+  accountId String
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  year      Int
+  month     Int
+  owedCents Int
+
+  @@id([accountId, year, month])
 }

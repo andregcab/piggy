@@ -110,7 +110,7 @@ export function Layout() {
         id="main"
         className="mx-auto max-w-[1200px] px-4 pb-14 pt-5 sm:px-6 sm:pt-8"
       >
-        {location.pathname !== '/import/bank' && <GettingStartedCard />}
+        {location.pathname !== '/import/bank' && location.pathname !== '/reconcile' && <GettingStartedCard />}
         <Outlet />
       </main>
     </div>

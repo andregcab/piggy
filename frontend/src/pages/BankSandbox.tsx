@@ -327,8 +327,7 @@ export function BankSandbox() {
             <CardContent className="space-y-4 pt-5">
               <h2 className="text-xl font-semibold">Try a sample bank</h2>
               <p className="text-muted-foreground">
-                Connect Juniper Bank to see a fictional checking account and
-                credit card update automatically. No bank login needed.
+                See purchases and refunds from one fictional Juniper Bank credit card. No bank login needed.
               </p>
               <Button
                 className="h-12 w-full text-base"

@@ -5,6 +5,12 @@ const sample = samplePage(now, null, false, now);
 const first = sample.changes[0];
 
 describe('bank feed', () => {
+  it('uses one fictional card for the initial activity and new purchases', () => {
+    const newRows = samplePage(now, sample.cursor, true, now).changes;
+    expect([
+      ...new Set([...sample.changes, ...newRows].map((t) => t.account)),
+    ]).toEqual(['Credit card •• 0284']);
+  });
   it('restarts the full page sequence on mutation and upserts by ID', async () => {
     const pages: (Page | Error)[] = [
       { ...sample, cursor: 'broken', more: true },

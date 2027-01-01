@@ -49,6 +49,73 @@ describe('accounts, transactions and analytics (e2e)', () => {
         .expect(201)
     ).body as Tx;
 
+  it('returns a full card window in cents, excluding checking, other users and adjacent dates', async () => {
+    const path = '/transactions/card-activity?year=2026&month=11&accountId=';
+    const checking = (
+      await alice
+        .post('/accounts')
+        .send({ name: 'Joint', type: 'checking' })
+        .expect(201)
+    ).body as { id: string };
+    await addTx({
+      date: '2026-11-01',
+      amount: 49.99,
+      description: 'Market',
+      myShare: 25,
+    });
+    await addTx({
+      date: '2026-11-30T18:00:00Z',
+      amount: 12,
+      description: 'Refund',
+      type: 'credit',
+      myShare: 6,
+    });
+    await addTx({ date: '2026-12-01', amount: 10, description: 'Next month' });
+    await addTx({ date: '2026-10-31', amount: 10, description: 'Last month' });
+    await addTx({
+      date: '2026-11-05',
+      accountId: checking.id,
+      description: 'Checking purchase',
+      amount: 100,
+    });
+    const response = await alice.get(path + accountId).expect(200);
+    expect(response.body).toMatchObject({
+      owedCents: 0,
+      rows: [
+        expect.objectContaining({
+          cents: 1200,
+          myCents: 600,
+          day: '2026-11-30',
+        }),
+        expect.objectContaining({
+          cents: -4999,
+          myCents: -2500,
+          day: '2026-11-01',
+        }),
+      ],
+    });
+    await alice.get(path + checking.id).expect(404);
+    await bob.get(path + accountId).expect(404);
+    await alice.get(path).expect(400);
+    await alice
+      .get(path.replace('month=11', 'month=13') + accountId)
+      .expect(400);
+    const body = { year: 2026, month: 11, accountId, owedCents: 1701 };
+    await bob.put('/transactions/card-activity').send(body).expect(404);
+    await alice
+      .put('/transactions/card-activity')
+      .send({ ...body, owedCents: -5 })
+      .expect(400);
+    await alice.put('/transactions/card-activity').send(body).expect(200);
+    expect((await alice.get(path + accountId)).body).toHaveProperty(
+      'owedCents',
+      1701,
+    );
+    expect(
+      (await alice.get(path.replace('month=11', 'month=12') + accountId)).body,
+    ).toHaveProperty('owedCents', 0);
+  });
+
   it('stores debits as negative amounts and lists them by date range', async () => {
     const tx = await addTx({
       date: '2026-11-05',

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useAccounts } from '@/hooks/useAccounts';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocalCalendarMonth } from '@/hooks/useLocalCalendarMonth';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
@@ -21,6 +22,7 @@ const INVALIDATE_KEYS = ['analytics', 'revenue', 'expected-fixed-expenses'];
 
 export function Dashboard() {
   const { user } = useAuth();
+  const { data: accounts = [] } = useAccounts();
   const { dashboardMonth, setDashboardMonth, dashboardSelectionIsFromPreviousMonth } =
     useUserPreferences();
   const { year: currentYear, month: currentMonth } = useLocalCalendarMonth();
@@ -88,14 +90,23 @@ export function Dashboard() {
             </p>
           )}
         </div>
-        <MonthYearPicker
-          year={year}
-          month={effectiveMonth}
-          onChange={setDashboardMonth}
-          onJumpToCurrent={() => setDashboardMonth(currentYear, currentMonth)}
-          currentYear={currentYear}
-          currentMonth={currentMonth}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          {accounts.some((account) => /^credit[ _]card$/i.test(account.type ?? '')) && (
+            <Button variant="outline" className="h-10" asChild>
+              <Link to={`/reconcile?month=${year}-${String(effectiveMonth).padStart(2, '0')}`}>
+                Reconcile card
+              </Link>
+            </Button>
+          )}
+          <MonthYearPicker
+            year={year}
+            month={effectiveMonth}
+            onChange={setDashboardMonth}
+            onJumpToCurrent={() => setDashboardMonth(currentYear, currentMonth)}
+            currentYear={currentYear}
+            currentMonth={currentMonth}
+          />
+        </div>
       </div>
       {isLoading ? (
         <LoadingSpinner className="mt-6" />

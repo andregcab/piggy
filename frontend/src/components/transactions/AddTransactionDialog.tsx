@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { formatCurrency } from '@/lib/transaction-utils';
+import { halfShare, formatCurrency } from '@/lib/transaction-utils';
 import type { UseMutationResult } from '@tanstack/react-query';
 
 type Account = { id: string; name: string };
@@ -109,7 +109,7 @@ function AddTransactionForm({
     } else {
       setForm((f) => ({
         ...f,
-        myShare: (Math.abs(amt) / 2).toFixed(2),
+        myShare: halfShare(amt).toFixed(2),
       }));
     }
   };

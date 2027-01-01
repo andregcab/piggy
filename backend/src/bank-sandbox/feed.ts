@@ -70,7 +70,7 @@ const merchants: [string, number][] = [
   ['Elm Street Books', -1760],
   ['Oak Pharmacy', -1240],
   ['Pine & Co. refund', 2450],
-  ['Direct deposit', 158400],
+  ['Northside Hardware', -3599],
 ];
 
 // Deterministic fictional bank. Replaying a statement must never duplicate a purchase.
@@ -86,7 +86,7 @@ export function samplePage(
     return {
       id,
       day: date.toISOString().slice(0, 10),
-      account: index % 2 ? 'Credit card •• 0284' : 'Checking •• 1052',
+      account: 'Credit card •• 0284',
       name,
       cents,
       pending: false,
