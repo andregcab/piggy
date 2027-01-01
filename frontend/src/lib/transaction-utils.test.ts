@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   formatAmount,
-  halfShare,
   formatCurrency,
   formatSignedCurrency,
   formatTransactionAmount,
@@ -111,13 +110,5 @@ describe('splitTotalHint', () => {
 
   it('is empty when the row is not split', () => {
     expect(splitTotalHint({ amount: '-6.30', myShare: null })).toBeNull();
-  });
-});
-
-describe('halfShare', () => {
-  it('assigns the odd cent to me on both a purchase and its refund', () => {
-    expect(halfShare(-15.45)).toBe(7.73);
-    expect(halfShare(15.45)).toBe(7.73);
-    expect(halfShare(15.44)).toBe(7.72);
   });
 });

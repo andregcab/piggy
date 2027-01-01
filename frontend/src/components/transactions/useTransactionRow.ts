@@ -2,7 +2,7 @@ import type { Category, TransactionRow } from '@/types';
 import type { useTransactionMutations } from '@/hooks/useTransactionMutations';
 import type { useTransactionEditState } from '@/hooks/useTransactionEditState';
 import { useMerchantRuleOffer } from '@/hooks/useMerchantRuleOffer';
-import { halfShare, categoryUpdateBody, getMyShareDisplay } from '@/lib/transaction-utils';
+import { categoryUpdateBody, getMyShareDisplay } from '@/lib/transaction-utils';
 
 export type RowProps = {
   transaction: TransactionRow;
@@ -38,7 +38,7 @@ export function useTransactionRow({
     handleHalfClick: () =>
       updateMutation.mutate({
         id,
-        body: { myShare: isHalfSplit ? null : halfShare(Number(amount)) },
+        body: { myShare: isHalfSplit ? null : Math.abs(Number(amount)) / 2 },
       }),
     toggleExclude: () =>
       updateMutation.mutate({ id, body: { isExcluded: !isExcluded } }),

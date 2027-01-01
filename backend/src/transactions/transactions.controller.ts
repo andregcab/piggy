@@ -1,4 +1,3 @@
-import { CardMonthDto, SaveReconciliationDto } from './dto/card-month.dto';
 import {
   BadRequestException,
   Body,
@@ -8,7 +7,6 @@ import {
   Patch,
   Param,
   Post,
-  Put,
   Query,
   Res,
   UseGuards,
@@ -58,19 +56,6 @@ export class TransactionsController {
       limit: limit ? parseInt(limit, 10) : undefined,
       sortOrder,
     });
-  }
-
-  @Get('card-activity')
-  cardActivity(@CurrentUser() user: UserPayload, @Query() month: CardMonthDto) {
-    return this.transactionsService.cardActivity(user.id, month);
-  }
-
-  @Put('card-activity')
-  saveReconciliation(
-    @CurrentUser() user: UserPayload,
-    @Body() body: SaveReconciliationDto,
-  ) {
-    return this.transactionsService.saveReconciliation(user.id, body);
   }
 
   @Get('export')

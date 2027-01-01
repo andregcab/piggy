@@ -20,7 +20,6 @@ import { Transactions } from "@/pages/Transactions";
 import { Import } from "@/pages/Import";
 import { Settings } from "@/pages/Settings";
 
-const Reconcile = lazy(() => import("@/pages/Reconcile").then(module => ({ default: module.Reconcile })));
 const BankSandbox = lazy(() => import("@/pages/BankSandbox").then(module => ({ default: module.BankSandbox })));
 const queryClient = new QueryClient();
 
@@ -48,7 +47,6 @@ function App() {
               }
             >
               <Route index element={<Dashboard />} />
-              <Route path="reconcile" element={<Suspense fallback={<p>Loading card activity…</p>}><Reconcile /></Suspense>} />
               <Route path="accounts" element={<Accounts />} />
               <Route path="transactions" element={<Transactions />} />
               <Route path="import" element={<Import />} />

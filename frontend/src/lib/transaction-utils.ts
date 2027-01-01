@@ -120,8 +120,3 @@ export function splitTotalHint(transaction: TransactionAmountDisplay): string | 
   if (!transaction.myShare) return null;
   return `of ${formatCurrency(Math.abs(parseFloat(transaction.amount)))}`;
 }
-
-/** Work in cents so every split uses the same rounding, even for an odd cent. */
-export function halfShare(amount: number): number {
-  return Math.ceil(Math.round(Math.abs(amount) * 100) / 2) / 100;
-}

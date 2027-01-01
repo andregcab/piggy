@@ -1,4 +1,3 @@
-import type { CardMonthDto, SaveReconciliationDto } from './dto/card-month.dto';
 import {
   BadRequestException,
   ConflictException,
@@ -85,78 +84,6 @@ export class TransactionsService {
         where.amount.lte = new Prisma.Decimal(filters.maxAmount);
     }
     return where;
-  }
-
-  private async requireCard(userId: string, accountId: string) {
-    const account = await this.prisma.account.findFirst({
-      where: {
-        id: accountId,
-        userId,
-        type: { in: ['credit_card', 'credit card'], mode: 'insensitive' },
-      },
-      select: { id: true },
-    });
-    if (!account) throw new NotFoundException('Card not found.');
-  }
-
-  async saveReconciliation(
-    userId: string,
-    { accountId, year, month, owedCents }: SaveReconciliationDto,
-  ) {
-    await this.requireCard(userId, accountId);
-    return this.prisma.cardReconciliation.upsert({
-      where: { accountId_year_month: { accountId, year, month } },
-      create: { accountId, year, month, owedCents },
-      update: { owedCents },
-      select: { owedCents: true },
-    });
-  }
-
-  // Fetch the entire calendar month independently of transaction search and pagination.
-  async cardActivity(userId: string, { accountId, year, month }: CardMonthDto) {
-    await this.requireCard(userId, accountId);
-    const [saved, rows] = await this.prisma.$transaction([
-      this.prisma.cardReconciliation.findUnique({
-        where: { accountId_year_month: { accountId, year, month } },
-        select: { owedCents: true },
-      }),
-      this.prisma.transaction.findMany({
-        where: {
-          userId,
-          accountId,
-          date: {
-            gte: new Date(Date.UTC(year, month - 1, 1)),
-            lt: new Date(Date.UTC(year, month, 1)),
-          },
-        },
-        select: {
-          id: true,
-          description: true,
-          date: true,
-          amount: true,
-          myShare: true,
-          isExcluded: true,
-          type: true,
-          categoryId: true,
-          category: { select: { name: true } },
-        },
-        orderBy: [{ date: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
-      }),
-    ]);
-    return {
-      owedCents: saved?.owedCents ?? 0,
-      rows: rows.map((row) => ({
-        id: row.id,
-        description: row.description,
-        day: row.date.toISOString().slice(0, 10),
-        cents: row.amount.times(100).toNumber(),
-        myCents: row.myShare?.times(100).toNumber() ?? null,
-        omitted: row.isExcluded,
-        type: row.type,
-        categoryId: row.categoryId,
-        category: row.category?.name ?? null,
-      })),
-    };
   }
 
   /** The filtered rows (no paging, oldest first) as CSV. */

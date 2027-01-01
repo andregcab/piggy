@@ -7,7 +7,6 @@ const ROUTE_TITLES: Record<string, string> = {
   '/request-invite': 'Request an invite – Piggy',
   '/register': 'Create account – Piggy',
   '/': 'Dashboard – Piggy',
-  '/reconcile': 'Reconcile card – Piggy',
   '/accounts': 'Accounts – Piggy',
   '/transactions': 'Transactions – Piggy',
   '/import/bank': 'Bank sync sandbox – Piggy',
